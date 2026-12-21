@@ -18,11 +18,13 @@ import {
 } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { placeService } from '../services/placeService';
+import axiosInstance from '../utils/axiosInstance';
 import './GuestJoinQueue.css';
 
-const storageKey = (qrToken) => `qflow_guest_ticket_${qrToken}`;
+const storageKey = (mode, qrToken) => `qflow_guest_ticket_${mode}_${qrToken}`;
 
-const GuestJoinQueue = () => {
+const GuestJoinQueue = ({ mode = 'place' }) => {
+  const isQueueMode = mode === 'queue';
   const { qrToken } = useParams();
   const navigate = useNavigate();
 
@@ -47,7 +49,9 @@ const GuestJoinQueue = () => {
 
   const loadPlaceInfo = useCallback(async () => {
     try {
-      const response = await placeService.getPlaceByQrToken(qrToken);
+      const response = isQueueMode
+        ? await axiosInstance.get(`/queues/qr/${encodeURIComponent(qrToken)}/info`)
+        : await placeService.getPlaceByQrToken(qrToken);
       setPlaceInfo(response.data);
       const queues = response.data.queues || [];
       const firstActive = queues.find((q) => q.isActive) || queues[0];
@@ -61,33 +65,37 @@ const GuestJoinQueue = () => {
     } finally {
       setLoading(false);
     }
-  }, [qrToken]);
+  }, [qrToken, isQueueMode]);
 
   const refreshTicketStatus = useCallback(
     async (currentTicket, showSpinner = false) => {
       if (!currentTicket?.tokenId) return;
       if (showSpinner) setRefreshingTicket(true);
       try {
-        const res = await placeService.getGuestTicketStatus(qrToken, currentTicket.tokenId);
+        const res = isQueueMode
+          ? await axiosInstance.get(
+              `/queues/qr/${encodeURIComponent(qrToken)}/ticket/${encodeURIComponent(currentTicket.tokenId)}`
+            )
+          : await placeService.getGuestTicketStatus(qrToken, currentTicket.tokenId);
         const merged = { ...res.data, ticketCode: currentTicket.ticketCode };
         setTicket(merged);
-        localStorage.setItem(storageKey(qrToken), JSON.stringify(merged));
+        localStorage.setItem(storageKey(mode, qrToken), JSON.stringify(merged));
       } catch (err) {
         if (err.response?.status === 404) {
-          localStorage.removeItem(storageKey(qrToken));
+          localStorage.removeItem(storageKey(mode, qrToken));
           setTicket(null);
         }
       } finally {
         if (showSpinner) setRefreshingTicket(false);
       }
     },
-    [qrToken]
+    [qrToken, isQueueMode, mode]
   );
 
   // Restore saved guest ticket from this phone's browser
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(storageKey(qrToken));
+      const raw = localStorage.getItem(storageKey(mode, qrToken));
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed?.tokenId) {
@@ -96,9 +104,9 @@ const GuestJoinQueue = () => {
         }
       }
     } catch {
-      localStorage.removeItem(storageKey(qrToken));
+      localStorage.removeItem(storageKey(mode, qrToken));
     }
-  }, [qrToken, refreshTicketStatus]);
+  }, [mode, qrToken, refreshTicketStatus]);
 
   useEffect(() => {
     loadPlaceInfo();
@@ -125,16 +133,19 @@ const GuestJoinQueue = () => {
     setSubmitting(true);
     setFormError(null);
     try {
-      const response = await placeService.joinPlaceByQr(qrToken, {
+      const payload = {
         queueId: selectedQueueId,
         name: formData.name.trim(),
         phone: formData.phone.trim(),
         email: formData.email.trim(),
         purpose: formData.purpose.trim() || null,
         notes: formData.notes.trim() || null,
-      });
+      };
+      const response = isQueueMode
+        ? await axiosInstance.post(`/queues/qr/${encodeURIComponent(qrToken)}/join`, payload)
+        : await placeService.joinPlaceByQr(qrToken, payload);
       setTicket(response.data);
-      localStorage.setItem(storageKey(qrToken), JSON.stringify(response.data));
+      localStorage.setItem(storageKey(mode, qrToken), JSON.stringify(response.data));
       toast.success(`Token ${response.data.shortTokenId} generated!`);
     } catch (err) {
       const msg =
@@ -154,9 +165,14 @@ const GuestJoinQueue = () => {
     if (!window.confirm('Are you sure you want to cancel your token?')) return;
     setCancelling(true);
     try {
-      const res = await placeService.cancelGuestTicket(qrToken, ticket.tokenId, ticket.ticketCode);
+      const res = isQueueMode
+        ? await axiosInstance.delete(
+            `/queues/qr/${encodeURIComponent(qrToken)}/ticket/${encodeURIComponent(ticket.tokenId)}`,
+            { params: { ticketCode: ticket.ticketCode } }
+          )
+        : await placeService.cancelGuestTicket(qrToken, ticket.tokenId, ticket.ticketCode);
       setTicket(res.data);
-      localStorage.removeItem(storageKey(qrToken));
+      localStorage.removeItem(storageKey(mode, qrToken));
       toast.info('Your token has been cancelled.');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Could not cancel token.');
@@ -166,7 +182,7 @@ const GuestJoinQueue = () => {
   };
 
   const handleStartNew = () => {
-    localStorage.removeItem(storageKey(qrToken));
+    localStorage.removeItem(storageKey(mode, qrToken));
     setTicket(null);
     setFormData({ name: '', phone: '', email: '', purpose: '', notes: '' });
     loadPlaceInfo();

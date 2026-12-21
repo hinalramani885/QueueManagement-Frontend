@@ -14,11 +14,13 @@ import {
   FaUsers,
   FaAmbulance,
   FaUserPlus,
+  FaQrcode,
 } from "react-icons/fa";
 import { normalizeQueues, normalizeQueue } from "../utils/normalizeQueue";
 import { logout } from "../redux/authSlice"; // 👈 missing import
 import axiosInstance from "../utils/axiosInstance"; // 👈 use shared instance
 import ManualTokenModal from "./ManualTokenModal";
+import QRCodeModal from "./QRCodeModal";
 import "animate.css";
 import './ProviderQueueManagement.css';
 
@@ -40,6 +42,7 @@ const ProviderQueueManagement = () => {
   const [managedPlaces, setManagedPlaces] = useState([]);
   const [managedServices, setManagedServices] = useState([]);
   const [manualTokenQueue, setManualTokenQueue] = useState(null);
+  const [qrQueue, setQrQueue] = useState(null);
 
 
   const fetchManagedPlaces = useCallback(async () => {
@@ -145,7 +148,8 @@ const ProviderQueueManagement = () => {
         maxCapacity: maxCapacity > 0 ? maxCapacity : null,
       });
 
-      toast.success(`${response.data.serviceName} queue created!`);
+      const createdQueue = normalizeQueue(response.data);
+      toast.success(`${response.data.serviceName} queue created! QR code is ready.`);
       setNewQueueName("");
       setSelectedPlaceId("");
       setSelectedServiceId("");
@@ -153,7 +157,8 @@ const ProviderQueueManagement = () => {
       setEmergencySupport(false);
       setEmergencyPriorityWeight(10);
       setMaxCapacity(50);
-      setQueues((prevQueues) => [...prevQueues, normalizeQueue(response.data)]);
+      setQueues((prevQueues) => [...prevQueues, createdQueue]);
+      setQrQueue(createdQueue);
     } catch (error) {
       toast.error("Failed to create queue.");
       console.error("Error creating queue:", error);
@@ -437,6 +442,13 @@ const ProviderQueueManagement = () => {
         >
           <FaUserPlus className="me-1" /> Walk-in Token
         </button>
+        <button
+          onClick={() => setQrQueue(queue)}
+          className="btn btn-outline-dark btn-sm"
+          title="View & download queue QR code"
+        >
+          <FaQrcode />
+        </button>
       </div>
       <button
         onClick={() => handleToggleQueueStatus(queue.id, queue.isActive)}
@@ -472,6 +484,20 @@ const ProviderQueueManagement = () => {
         onHide={() => setManualTokenQueue(null)}
         queue={manualTokenQueue}
         onTokenCreated={() => fetchQueues()}
+      />
+      <QRCodeModal
+        show={Boolean(qrQueue)}
+        onHide={() => setQrQueue(null)}
+        queueId={qrQueue?.id}
+        queueName={qrQueue?.serviceName}
+        placeName={managedPlaces.find((p) => p.id === qrQueue?.placeId)?.name || ''}
+        providerName={name}
+        qrToken={qrQueue?.qrToken}
+        onQueueUpdated={(updated) => {
+          const normalized = normalizeQueue(updated);
+          setQrQueue(normalized);
+          setQueues((prev) => prev.map((q) => (q.id === normalized.id ? normalized : q)));
+        }}
       />
     </div>
   );

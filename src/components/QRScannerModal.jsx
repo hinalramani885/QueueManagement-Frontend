@@ -73,7 +73,15 @@ const QRScannerModal = ({ show, onHide }) => {
     try {
       const trimmed = (data || '').trim();
 
-      // 1. New place QR code URL format: https://host/join/<qrToken>
+      // 1. New queue-specific QR code URL format: https://host/join/queue/<qrToken>
+      const queueJoinMatch = trimmed.match(/\/join\/queue\/([A-Za-z0-9_-]{6,64})\/?(?:[?#].*)?$/);
+      if (queueJoinMatch) {
+        onHide();
+        navigate(`/join/queue/${queueJoinMatch[1]}`);
+        return;
+      }
+
+      // 2. New place QR code URL format: https://host/join/<qrToken>
       const joinPathMatch = trimmed.match(/\/join\/([A-Za-z0-9_-]{6,64})\/?(?:[?#].*)?$/);
       if (joinPathMatch) {
         const qrToken = joinPathMatch[1];

@@ -1,0 +1,86 @@
+.qqc-card {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+}
+
+.qqc-preview {
+  width: 118px;
+  height: 118px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  border: 2px solid #cbd5e1;
+  background: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.4rem;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.qqc-preview:hover {
+  transform: scale(1.03);
+  border-color: #2563eb;
+}
+
+.qqc-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.qqc-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.qqc-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.qqc-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  border: 1px solid #cbd5e1;
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+}
+
+.qqc-desc {
+  font-size: 0.88rem;
+  color: #475569;
+}
+
+@media (max-width: 576px) {
+  .qqc-card {
+    flex-direction: column;
+    text-align: center;
+    padding: 1.15rem 1rem;
+  }
+
+  .qqc-content .d-flex {
+    justify-content: center;
+  }
+}
+
+body.dark-mode .qqc-card {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+body.dark-mode .qqc-title {
+  color: #f8fafc;
+}
+
+body.dark-mode .qqc-desc {
+  color: #cbd5e1;
+}

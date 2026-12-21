@@ -29,6 +29,7 @@ import {
 import TokenVolumeChart from '../components/TokenVolumeChart';
 import BusiestHoursChart from '../components/BusiestHoursChart';
 import QRCodeModal from "../components/QRCodeModal";
+import QueueQrCard from "../components/QueueQrCard";
 import ManualTokenModal from "../components/ManualTokenModal";
 
 const ProviderDashboard = () => {
@@ -39,7 +40,7 @@ const ProviderDashboard = () => {
     const { tokensOverTime, busiestHours, averageWaitTime, loading: analyticsLoading, error: analyticsError } =
         useSelector((state) => state.providerAnalytics);
     const { data: queueData, connected } = useSelector((state) => state.queue);
-    const { token, role } = useSelector((state) => state.auth);
+    const { token, role, name: providerName } = useSelector((state) => state.auth);
 
     const [updatingStatus, setUpdatingStatus] = useState(false);
     const [localQueueData, setLocalQueueData] = useState(null);
@@ -55,6 +56,7 @@ const ProviderDashboard = () => {
     const [activeTab, setActiveTab] = useState('dashboard');
     const [showQRModal, setShowQRModal] = useState(false);
     const [showManualTokenModal, setShowManualTokenModal] = useState(false);
+    const [placeName, setPlaceName] = useState('');
     const [stats, setStats] = useState({
         waiting: 0,
         inService: 0,
@@ -100,6 +102,11 @@ const ProviderDashboard = () => {
                     };
                     setLocalQueueData(normalizedQueue);
                     setConnectionStatus('connected');
+                    if (normalizedQueue.placeId) {
+                        axiosInstance.get(`/places/${normalizedQueue.placeId}`)
+                            .then((res) => setPlaceName(res.data?.name || ''))
+                            .catch(() => setPlaceName(''));
+                    }
                 } catch (err) {
                     console.error("Failed to fetch initial queue data:", err);
                     setConnectionStatus('error');
@@ -486,6 +493,17 @@ const ProviderDashboard = () => {
                             </div>
                         )}
 
+                        {/* Queue QR Code Card (always visible inside Manage Queue) */}
+                        {localQueueData && (
+                            <QueueQrCard
+                                queueId={queueId}
+                                queueName={localQueueData.serviceName}
+                                qrToken={localQueueData.qrToken}
+                                providerName={providerName}
+                                onOpenFull={() => setShowQRModal(true)}
+                            />
+                        )}
+
                         {/* Queue List */}
                         <div className="provider-dashboard-queue-list-container animate__animated animate__fadeIn">
                             {localQueueData ? (
@@ -592,6 +610,16 @@ const ProviderDashboard = () => {
                 onHide={() => setShowQRModal(false)}
                 queueId={queueId}
                 queueName={localQueueData?.serviceName}
+                placeName={placeName}
+                providerName={providerName}
+                qrToken={localQueueData?.qrToken}
+                onQueueUpdated={(updated) => {
+                    setLocalQueueData((prev) => ({
+                        ...prev,
+                        ...updated,
+                        isActive: updated.active !== undefined ? updated.active : updated.isActive,
+                    }));
+                }}
             />
             <ManualTokenModal
                 show={showManualTokenModal}
