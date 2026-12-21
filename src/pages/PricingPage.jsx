@@ -1,4 +1,5 @@
 import PlanCheckout from '../components/checkout/PlanCheckout';
+import { TRUSTED_DOMAINS } from '../validation/authSchema';
 
 const plans = [
   {
@@ -30,8 +31,6 @@ const plans = [
     features: ['Never expires', 'One-time payment, no renewals', 'Everything in Standard Admin', 'Best for long-term use'],
   },
 ];
-
-const TRUSTED_DOMAINS = ['gmail.com', 'yahoo.com', 'outlook.com', 'hotmail.com'];
 
 const PricingPage = () => (
   <PlanCheckout

@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 import PlanCheckout from '../components/checkout/PlanCheckout';
+import { TRUSTED_DOMAINS } from '../validation/authSchema';
 
 const plans = [
   {
@@ -31,8 +32,6 @@ const plans = [
     features: ['Never expires', 'One-time payment, no renewals', 'Everything in Standard'],
   },
 ];
-
-const TRUSTED_DOMAINS = ['gmail.com', 'outlook.com', 'yahoo.com', 'protonmail.com', 'zoho.com', 'icloud.com', 'yourcompany.com'];
 
 const ProviderPricingPage = () => {
   const { id: adminId } = useSelector((state) => state.auth || {});

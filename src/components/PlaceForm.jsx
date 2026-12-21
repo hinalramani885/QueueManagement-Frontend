@@ -7,6 +7,7 @@ import { toast } from 'react-toastify';
 import { FaMapMarkerAlt, FaGlobe, FaPhoneAlt, FaEnvelope, FaImage, FaPlus, FaTrash, FaCheckCircle, FaTimesCircle, FaClock, FaCalendarAlt,FaBuilding } from 'react-icons/fa';
 import './PlaceForm.css'; // The new, conflict-free CSS file
 import { apiErrorMessage, canUseCatalog, placesHome } from '../utils/catalog';
+import { MOBILE_REGEX, MOBILE_ERROR_MESSAGE } from '../validation/authSchema';
 
 const DAYS_OF_WEEK = [
     'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY',
@@ -126,9 +127,16 @@ const PlaceForm = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
+        const trimmedPhone = (formData.contactInfo?.phone || '').trim();
+        if (trimmedPhone && !MOBILE_REGEX.test(trimmedPhone)) {
+            toast.error(MOBILE_ERROR_MESSAGE);
+            return;
+        }
+
         // Ensure location is formatted correctly for API call
         const finalFormData = {
             ...formData,
+            contactInfo: { ...formData.contactInfo, phone: trimmedPhone },
             location: formData.location.map(coord => coord === null ? 0 : coord)
         };
 
@@ -239,41 +247,45 @@ const PlaceForm = () => {
                             />
                         </Form.Group>
 
-                        {/* Location Section */}
-                        <div className="ql-pf-section-heading">
-                            <h5><FaMapMarkerAlt className="me-2 text-primary" /> Location</h5>
-                        </div>
-                        <p className="text-muted small">Enter the exact coordinates for accurate location services. You can find these on Google Maps.</p>
-                        <Row className="mb-4">
-                            <Col md={6}>
-                                <Form.Label>Longitude</Form.Label>
-                                <InputGroup>
-                                    <InputGroup.Text><FaGlobe /></InputGroup.Text>
-                                    <Form.Control
-                                        type="number"
-                                        step="any"
-                                        placeholder="e.g., -74.0060"
-                                        value={formData.location[0] === null ? '' : formData.location[0]}
-                                        onChange={(e) => handleLocationChange(0, e.target.value)}
-                                        className="ql-pf-form-control"
-                                    />
-                                </InputGroup>
-                            </Col>
-                            <Col md={6}>
-                                <Form.Label>Latitude</Form.Label>
-                                <InputGroup>
-                                    <InputGroup.Text><FaGlobe /></InputGroup.Text>
-                                    <Form.Control
-                                        type="number"
-                                        step="any"
-                                        placeholder="e.g., 40.7128"
-                                        value={formData.location[1] === null ? '' : formData.location[1]}
-                                        onChange={(e) => handleLocationChange(1, e.target.value)}
-                                        className="ql-pf-form-control"
-                                    />
-                                </InputGroup>
-                            </Col>
-                        </Row>
+                        {/* Location Section (Admin only) */}
+                        {role !== 'PROVIDER' && (
+                            <>
+                                <div className="ql-pf-section-heading">
+                                    <h5><FaMapMarkerAlt className="me-2 text-primary" /> Location</h5>
+                                </div>
+                                <p className="text-muted small">Enter the exact coordinates for accurate location services. You can find these on Google Maps.</p>
+                                <Row className="mb-4">
+                                    <Col md={6}>
+                                        <Form.Label>Longitude</Form.Label>
+                                        <InputGroup>
+                                            <InputGroup.Text><FaGlobe /></InputGroup.Text>
+                                            <Form.Control
+                                                type="number"
+                                                step="any"
+                                                placeholder="e.g., -74.0060"
+                                                value={formData.location[0] === null ? '' : formData.location[0]}
+                                                onChange={(e) => handleLocationChange(0, e.target.value)}
+                                                className="ql-pf-form-control"
+                                            />
+                                        </InputGroup>
+                                    </Col>
+                                    <Col md={6}>
+                                        <Form.Label>Latitude</Form.Label>
+                                        <InputGroup>
+                                            <InputGroup.Text><FaGlobe /></InputGroup.Text>
+                                            <Form.Control
+                                                type="number"
+                                                step="any"
+                                                placeholder="e.g., 40.7128"
+                                                value={formData.location[1] === null ? '' : formData.location[1]}
+                                                onChange={(e) => handleLocationChange(1, e.target.value)}
+                                                className="ql-pf-form-control"
+                                            />
+                                        </InputGroup>
+                                    </Col>
+                                </Row>
+                            </>
+                        )}
 
                         {/* Contact Information Section */}
                         <div className="ql-pf-section-heading">
@@ -287,9 +299,13 @@ const PlaceForm = () => {
                                         <InputGroup.Text><FaPhoneAlt /></InputGroup.Text>
                                         <Form.Control
                                             type="tel"
+                                            inputMode="numeric"
                                             name="phone"
+                                            maxLength={10}
+                                            pattern="[6-9][0-9]{9}"
+                                            title={MOBILE_ERROR_MESSAGE}
                                             value={formData.contactInfo.phone}
-                                            placeholder='Add Your Phone Number Here'
+                                            placeholder='9876543210'
                                             onChange={handleContactChange}
                                             className="ql-pf-form-control"
                                         />

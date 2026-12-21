@@ -1,5 +1,5 @@
 // src/components/CustomerQueue.jsx
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useSelector } from "react-redux";
 import { useParams, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -32,6 +32,19 @@ import UserQueueRestriction from "./UserQueueRestriction";
 import NotificationModal from "./NotificationModal";
 import axiosInstance from "../utils/axiosInstance"; 
 
+const ExpiredTokenMessage = ({ onDismiss }) => (
+  <div className="expired-message animate__animated animate__zoomIn">
+    <div className="expired-content">
+      <FaCheckCircle className="expired-icon" />
+      <h2 className="expired-title">Your turn is completed! 🎉</h2>
+      <p className="expired-text">Thank you for your visit. Hope we served you well.</p>
+      <button onClick={onDismiss} className="btn btn-primary mt-3">
+        <FaArrowRight /> Get a New Token
+      </button>
+    </div>
+  </div>
+);
+
 const CustomerQueue = () => {
   const { queueId } = useParams();
   const navigate = useNavigate();
@@ -59,18 +72,34 @@ const CustomerQueue = () => {
   const [showExpiredMessage, setShowExpiredMessage] = useState(false);
   const [showNotification, setShowNotification] = useState(false);
   const [notification, setNotification] = useState({ title: '', message: '', variant: 'danger' });
-const [userPosition, setUserPosition] = useState(null);
+  const [userPosition, setUserPosition] = useState(null);
+  const userTokenIdRef = useRef(null);
+  const feedbackHandledTokenRef = useRef(null);
+  const lastQueueJsonRef = useRef('');
+  const lastTokenJsonRef = useRef('');
+
+  useEffect(() => {
+    userTokenIdRef.current = userToken?.tokenId || null;
+  }, [userToken?.tokenId]);
+
   useEffect(() => {
     if (!queueId) {
       navigate("/");
       return;
     }
 
+    let cancelled = false;
+
     const fetchQueue = async () => {
       try {
         const response = await axiosInstance.get(`/queues/${queueId}`);
+        if (cancelled) return;
         const normalizedQueue = normalizeQueue(response.data);
-        setQueue(normalizedQueue);
+        const queueJson = JSON.stringify(normalizedQueue);
+        if (queueJson !== lastQueueJsonRef.current) {
+          lastQueueJsonRef.current = queueJson;
+          setQueue(normalizedQueue);
+        }
 
         if (userId) {
           const userActiveToken = normalizedQueue.tokens.find(
@@ -82,36 +111,37 @@ const [userPosition, setUserPosition] = useState(null);
           const completedToken = normalizedQueue.tokens.find(
             (t) =>
               t.userId === userId &&
-              t.tokenId === userToken?.tokenId &&
+              t.tokenId === userTokenIdRef.current &&
               t.status === "COMPLETED"
           );
 
-          if (userActiveToken) {
-            setUserToken(userActiveToken);
-            setShowExpiredMessage(false);
-          } else if (completedToken) {
-            setUserToken(completedToken);
-            setShowExpiredMessage(false);
-          } else {
-            setUserToken(null);
+          const nextToken = userActiveToken || completedToken || null;
+          const nextTokenJson = nextToken ? JSON.stringify(nextToken) : '';
+          if (nextTokenJson !== lastTokenJsonRef.current) {
+            lastTokenJsonRef.current = nextTokenJson;
+            setUserToken(nextToken);
             setShowExpiredMessage(false);
           }
-        } else {
+        } else if (lastTokenJsonRef.current !== '') {
+          lastTokenJsonRef.current = '';
           setUserToken(null);
         }
       } catch (error) {
         console.error("Failed to fetch queue:", error);
         toast.error("Failed to load queue details.");
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     fetchQueue();
 
     const interval = setInterval(fetchQueue, 5000);
-    return () => clearInterval(interval);
-  }, [queueId, navigate, userId, userToken?.tokenId]);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [queueId, navigate, userId]);
 
   useEffect(() => {
     const handleEmergencyApproval = (event) => {
@@ -145,16 +175,27 @@ const [userPosition, setUserPosition] = useState(null);
     return () => window.removeEventListener('token-cancelled', handleTokenCancelled);
   }, [queueId, userToken]);
 
+  const activeTokenId = userToken?.tokenId || null;
+  const activeTokenStatus = userToken?.status || null;
+
   useEffect(() => {
+    let cancelled = false;
     const checkFeedbackEligibility = async () => {
       const dismissedTokens = JSON.parse(localStorage.getItem('dismissedFeedbackPrompts') || '[]');
-      const isDismissed = dismissedTokens.includes(userToken?.tokenId);
+      const isDismissed =
+        !activeTokenId ||
+        dismissedTokens.includes(activeTokenId) ||
+        feedbackHandledTokenRef.current === activeTokenId;
 
-      if (userToken?.status === "COMPLETED" && !isDismissed) {
+      if (activeTokenStatus === "COMPLETED" && !isDismissed) {
         try {
-          await axiosInstance.get(`/feedback/token/${userToken.tokenId}`);
-          setShowFeedback(false);
+          await axiosInstance.get(`/feedback/token/${activeTokenId}`);
+          if (!cancelled) {
+            feedbackHandledTokenRef.current = activeTokenId;
+            setShowFeedback(false);
+          }
         } catch (error) {
+          if (cancelled) return;
           if (error.response?.status === 404) {
             setShowFeedback(true);
           } else {
@@ -167,24 +208,33 @@ const [userPosition, setUserPosition] = useState(null);
       }
     };
     checkFeedbackEligibility();
-  }, [userToken, token]);
+    return () => { cancelled = true; };
+  }, [activeTokenId, activeTokenStatus, token]);
 
   useEffect(() => {
-  if (userToken && userId) {
-    const fetchPosition = async () => {
-      try {
-        const response = await axiosInstance.get(`/queues/${queueId}/position/${userId}`);
-        setUserPosition(response.data);
-      } catch (err) {
-        console.error('Failed to fetch position:', err);
-      }
-    };
-    fetchPosition();
-    // Optionally refresh periodically
-    const interval = setInterval(fetchPosition, 10000);
-    return () => clearInterval(interval);
-  }
-}, [userToken, queueId, userId]);
+    if (activeTokenId && activeTokenStatus === 'WAITING' && userId) {
+      let cancelled = false;
+      const fetchPosition = async () => {
+        try {
+          const response = await axiosInstance.get(`/queues/${queueId}/position/${userId}`);
+          if (cancelled) return;
+          setUserPosition((prev) =>
+            prev?.position === response.data?.position ? prev : response.data
+          );
+        } catch (err) {
+          console.error('Failed to fetch position:', err);
+        }
+      };
+      fetchPosition();
+      const interval = setInterval(fetchPosition, 10000);
+      return () => {
+        cancelled = true;
+        clearInterval(interval);
+      };
+    }
+    setUserPosition(null);
+    return undefined;
+  }, [activeTokenId, activeTokenStatus, queueId, userId]);
 
   const handleAddToken = async (isGroup = false, isEmergency = false, withDetails = false) => {
     if (!userId || !token) {
@@ -328,16 +378,19 @@ const [userPosition, setUserPosition] = useState(null);
   };
 
   const handleFeedbackDismissed = () => {
+    feedbackHandledTokenRef.current = userToken?.tokenId || null;
     setShowFeedback(false);
     setShowExpiredMessage(true);
   };
 
   const handleFeedbackPromptClosed = () => {
+    feedbackHandledTokenRef.current = userToken?.tokenId || null;
     setShowFeedback(false);
   };
 
   const handleExpiredMessageDismissed = () => {
     setShowExpiredMessage(false);
+    lastTokenJsonRef.current = '';
     setUserToken(null);
   };
 
@@ -376,22 +429,11 @@ const [userPosition, setUserPosition] = useState(null);
   // const position = calculatePosition();
   const currentServing = queue.tokens.find((t) => t.status === "IN_SERVICE");
 
-  const ExpiredTokenMessage = () => (
-    <div className="expired-message animate__animated animate__zoomIn">
-      <div className="expired-content">
-        <FaCheckCircle className="expired-icon" />
-        <h2 className="expired-title">Your turn is completed! 🎉</h2>
-        <p className="expired-text">Thank you for your visit. Hope we served you well.</p>
-        <button onClick={handleExpiredMessageDismissed} className="btn btn-primary mt-3">
-          <FaArrowRight /> Get a New Token
-        </button>
-      </div>
-    </div>
-  );
-
   return (
     <div className="customer-queue-container ">
-      {showExpiredMessage && !showFeedback && <ExpiredTokenMessage />}
+      {showExpiredMessage && !showFeedback && (
+        <ExpiredTokenMessage onDismiss={handleExpiredMessageDismissed} />
+      )}
 
       <div
         className={`main-content ${showExpiredMessage || showFeedback ? "blurred-content" : ""}`}
@@ -475,7 +517,7 @@ const [userPosition, setUserPosition] = useState(null);
 )}
 
               {userToken.status === "IN_SERVICE" && (
-                <div className="alert alert-success animate__animated animate__pulse animate__infinite">
+                <div className="alert alert-success">
                   <FaUserCheck className="me-2" />
                   <strong>You're currently being served!</strong> Please proceed to the counter.
                 </div>

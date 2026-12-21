@@ -12,6 +12,7 @@ import {
 } from 'react-icons/fa';
 import axiosInstance from '../utils/axiosInstance';
 import { toast } from 'react-toastify';
+import { MOBILE_REGEX, MOBILE_ERROR_MESSAGE } from '../validation/authSchema';
 import './AdminProviderDetail.css';
 
 const AdminProviderDetail = () => {
@@ -88,14 +89,20 @@ const AdminProviderDetail = () => {
   };
 
   const handleSave = async () => {
+    const trimmedPhone = (formData.phoneNumber || '').trim();
+    if (trimmedPhone && !MOBILE_REGEX.test(trimmedPhone)) {
+      toast.error(MOBILE_ERROR_MESSAGE);
+      return;
+    }
     setSaving(true);
     try {
-      const response = await axiosInstance.put(`/admin/providers/${providerId}`, formData);
+      const payload = { ...formData, phoneNumber: trimmedPhone || undefined };
+      const response = await axiosInstance.put(`/admin/providers/${providerId}`, payload);
       setProvider(response.data);
       setEditing(false);
       toast.success('Provider updated successfully');
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Update failed');
+      toast.error(err?.message || err.response?.data?.message || 'Update failed');
     } finally {
       setSaving(false);
     }
@@ -218,8 +225,13 @@ const AdminProviderDetail = () => {
                   <strong>Phone:</strong>{' '}
                   {editing ? (
                     <Form.Control
-                      type="text"
+                      type="tel"
+                      inputMode="numeric"
                       name="phoneNumber"
+                      maxLength={10}
+                      pattern="[6-9][0-9]{9}"
+                      title={MOBILE_ERROR_MESSAGE}
+                      placeholder="9876543210"
                       value={formData.phoneNumber || ''}
                       onChange={handleInputChange}
                       className="d-inline-block w-75 ms-2"
