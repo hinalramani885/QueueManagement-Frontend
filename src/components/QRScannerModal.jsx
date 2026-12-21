@@ -71,12 +71,29 @@ const QRScannerModal = ({ show, onHide }) => {
 
   const processQrData = async (data) => {
     try {
+      const trimmed = (data || '').trim();
+
+      // 1. New place QR code URL format: https://host/join/<qrToken>
+      const joinPathMatch = trimmed.match(/\/join\/([A-Za-z0-9_-]{6,64})\/?(?:[?#].*)?$/);
+      if (joinPathMatch) {
+        const qrToken = joinPathMatch[1];
+        onHide();
+        navigate(`/join/${qrToken}`);
+        return;
+      }
+
+      // 2. Legacy queue JSON or queueId format
       let qrData;
-      // Try to parse JSON; if fails, assume it's just a queueId (backward compatibility)
       try {
-        qrData = JSON.parse(data);
+        qrData = JSON.parse(trimmed);
       } catch {
-        qrData = { queueId: data, tokenType: 'REGULAR' };
+        // Treat plain short alphanumeric token as place QR token if it does not look like a Mongo ObjectId
+        if (/^[A-Za-z0-9]{10,20}$/.test(trimmed) && !/^[0-9a-f]{24}$/i.test(trimmed)) {
+          onHide();
+          navigate(`/join/${trimmed}`);
+          return;
+        }
+        qrData = { queueId: trimmed, tokenType: 'REGULAR' };
       }
 
       const { queueId, tokenType = 'REGULAR' } = qrData;
@@ -87,13 +104,11 @@ const QRScannerModal = ({ show, onHide }) => {
       }
 
       if (isLoggedIn) {
-        // Direct join
         await axiosInstance.post('/queues/join-by-qr', { queueId, tokenType });
         toast.success('You have joined the queue!');
         onHide();
         navigate(`/customer/queue/${queueId}`);
       } else {
-        // Save qr data and redirect to login
         onHide();
         navigate('/login', { state: { from: location.pathname, qrData: { queueId, tokenType } } });
       }

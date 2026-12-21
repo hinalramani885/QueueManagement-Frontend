@@ -1,0 +1,230 @@
+.gjq-page {
+  min-height: calc(100vh - 120px);
+  background: linear-gradient(180deg, #eff6ff 0%, #f8fafc 45%, #f1f5f9 100%);
+  padding: 1.25rem 0.9rem 2.5rem;
+}
+
+.gjq-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.gjq-shell {
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.gjq-hero {
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  color: #fff;
+  border-radius: 22px;
+  padding: 1.35rem 1.25rem;
+  box-shadow: 0 12px 28px rgba(37, 99, 235, 0.22);
+  margin-bottom: 1rem;
+}
+
+.gjq-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.65rem;
+}
+
+.gjq-brand {
+  font-weight: 800;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  opacity: 0.95;
+}
+
+.gjq-type-badge {
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+}
+
+.gjq-place-title {
+  font-size: 1.4rem;
+  font-weight: 800;
+  margin-bottom: 0.35rem;
+  display: flex;
+  align-items: center;
+}
+
+.gjq-meta-line {
+  font-size: 0.88rem;
+  opacity: 0.92;
+}
+
+.gjq-address {
+  font-size: 0.8rem;
+  opacity: 0.82;
+  margin-top: 0.15rem;
+}
+
+.gjq-card {
+  background: #ffffff;
+  border-radius: 22px;
+  padding: 1.35rem 1.25rem;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+  border: 1px solid #e2e8f0;
+}
+
+.gjq-section-label {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #64748b;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.gjq-queue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.gjq-queue-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  width: 100%;
+  padding: 0.75rem 0.9rem;
+  border-radius: 14px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  transition: all 0.15s ease;
+}
+
+.gjq-queue-option.selected {
+  border-color: #2563eb;
+  background: #eff6ff;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.gjq-queue-option:disabled {
+  opacity: 0.6;
+}
+
+.gjq-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+}
+
+.gjq-stat {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 0.65rem 0.4rem;
+  text-align: center;
+}
+
+.gjq-stat-val {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.gjq-stat-lbl {
+  font-size: 0.72rem;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.gjq-submit-btn {
+  border-radius: 14px;
+  font-weight: 700;
+  padding: 0.85rem;
+  box-shadow: 0 8px 18px rgba(37, 99, 235, 0.25);
+}
+
+.gjq-status-pill {
+  display: inline-block;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.gjq-status-pill.waiting {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.gjq-status-pill.serving {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.gjq-status-pill.done {
+  background: #e0f2fe;
+  color: #075985;
+}
+
+.gjq-status-pill.cancelled {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.gjq-ticket-label {
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #64748b;
+  font-weight: 700;
+}
+
+.gjq-ticket-number {
+  font-size: 3.4rem;
+  font-weight: 900;
+  color: #2563eb;
+  line-height: 1.05;
+  letter-spacing: 0.03em;
+  margin: 0.25rem 0;
+}
+
+.gjq-ticket-customer {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.gjq-now-serving {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  background: #eff6ff;
+  border-radius: 12px;
+  color: #1e40af;
+  font-size: 0.92rem;
+}
+
+body.dark-mode .gjq-page {
+  background: #0b1220;
+}
+
+body.dark-mode .gjq-card {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+body.dark-mode .gjq-stat,
+body.dark-mode .gjq-queue-option {
+  background: #0f172a;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+body.dark-mode .gjq-stat-val,
+body.dark-mode .gjq-ticket-customer {
+  color: #f8fafc;
+}

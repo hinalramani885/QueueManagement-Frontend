@@ -13,10 +13,12 @@ import {
   FaBuilding,
   FaUsers,
   FaAmbulance,
+  FaUserPlus,
 } from "react-icons/fa";
 import { normalizeQueues, normalizeQueue } from "../utils/normalizeQueue";
 import { logout } from "../redux/authSlice"; // 👈 missing import
 import axiosInstance from "../utils/axiosInstance"; // 👈 use shared instance
+import ManualTokenModal from "./ManualTokenModal";
 import "animate.css";
 import './ProviderQueueManagement.css';
 
@@ -37,6 +39,7 @@ const ProviderQueueManagement = () => {
   const [updatingStatus, setUpdatingStatus] = useState({});
   const [managedPlaces, setManagedPlaces] = useState([]);
   const [managedServices, setManagedServices] = useState([]);
+  const [manualTokenQueue, setManualTokenQueue] = useState(null);
 
 
   const fetchManagedPlaces = useCallback(async () => {
@@ -421,12 +424,20 @@ const ProviderQueueManagement = () => {
       </div>
     </div>
     <div className="mt-3 d-grid gap-2">
-      <button
-        onClick={() => handleManageQueue(queue.id)}
-        className="btn btn-outline-primary btn-sm transition-all"
-      >
-        Manage Queue
-      </button>
+      <div className="d-flex gap-2">
+        <button
+          onClick={() => handleManageQueue(queue.id)}
+          className="btn btn-outline-primary btn-sm flex-fill transition-all"
+        >
+          Manage Queue
+        </button>
+        <button
+          onClick={() => setManualTokenQueue(queue)}
+          className="btn btn-success btn-sm flex-fill"
+        >
+          <FaUserPlus className="me-1" /> Walk-in Token
+        </button>
+      </div>
       <button
         onClick={() => handleToggleQueueStatus(queue.id, queue.isActive)}
         className={`btn btn-sm ${queue.isActive ? "btn-warning" : "btn-success"}`}
@@ -456,6 +467,12 @@ const ProviderQueueManagement = () => {
       </div>
 
 
+      <ManualTokenModal
+        show={Boolean(manualTokenQueue)}
+        onHide={() => setManualTokenQueue(null)}
+        queue={manualTokenQueue}
+        onTokenCreated={() => fetchQueues()}
+      />
     </div>
   );
 };

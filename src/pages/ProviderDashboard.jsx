@@ -17,7 +17,7 @@ import './AnalyticsSkeleton.css'
 import {
     FaTasks, FaSpinner, FaListAlt, FaPlayCircle, FaPauseCircle, FaSync,
     FaUsers, FaChartLine, FaClock, FaUserCheck, FaArrowLeft, FaWifi,
-    FaHistory, FaExclamationTriangle, FaAmbulance, FaRedo, FaFileExport , FaQrcode
+    FaHistory, FaExclamationTriangle, FaAmbulance, FaRedo, FaFileExport, FaQrcode, FaUserPlus
 } from "react-icons/fa";
 import WebSocketService from "../services/websocketService";
 import axiosInstance from "../utils/axiosInstance";
@@ -29,6 +29,7 @@ import {
 import TokenVolumeChart from '../components/TokenVolumeChart';
 import BusiestHoursChart from '../components/BusiestHoursChart';
 import QRCodeModal from "../components/QRCodeModal";
+import ManualTokenModal from "../components/ManualTokenModal";
 
 const ProviderDashboard = () => {
     const navigate = useNavigate();
@@ -53,6 +54,7 @@ const ProviderDashboard = () => {
     const [showExportHistory, setShowExportHistory] = useState(false);
     const [activeTab, setActiveTab] = useState('dashboard');
     const [showQRModal, setShowQRModal] = useState(false);
+    const [showManualTokenModal, setShowManualTokenModal] = useState(false);
     const [stats, setStats] = useState({
         waiting: 0,
         inService: 0,
@@ -337,6 +339,16 @@ const ProviderDashboard = () => {
                                         </button>
                                     </OverlayTrigger>
 
+                                    <OverlayTrigger placement="bottom" overlay={renderTooltip('Issue Walk-in Token (Manual)')}>
+                                        <button
+                                            onClick={() => setShowManualTokenModal(true)}
+                                            className="provider-dashboard-action-btn btn btn-success"
+                                        >
+                                            <FaUserPlus className="me-1" />
+                                            <span>Walk-in Token</span>
+                                        </button>
+                                    </OverlayTrigger>
+
                                     <OverlayTrigger placement="bottom" overlay={renderTooltip('Serve Next Token')}>
                                         <button onClick={handleServeNext} className="provider-dashboard-action-btn provider-dashboard-serve-next-btn">
                                             Serve Next <FaPlayCircle className="ms-2" />
@@ -580,6 +592,12 @@ const ProviderDashboard = () => {
                 onHide={() => setShowQRModal(false)}
                 queueId={queueId}
                 queueName={localQueueData?.serviceName}
+            />
+            <ManualTokenModal
+                show={showManualTokenModal}
+                onHide={() => setShowManualTokenModal(false)}
+                queue={localQueueData}
+                onTokenCreated={handleRefresh}
             />
         </div>
     );

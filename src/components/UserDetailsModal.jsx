@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Modal, Button, Spinner, Alert } from 'react-bootstrap';
-import { FaUser, FaInfoCircle, FaEye, FaEyeSlash } from 'react-icons/fa';
+import { Modal, Button, Spinner, Alert, Badge } from 'react-bootstrap';
+import { FaUser, FaInfoCircle, FaEye, FaEyeSlash, FaPhone, FaEnvelope, FaClock } from 'react-icons/fa';
 import axiosInstance from '../utils/axiosInstance';
 import './UserDetailsModal.css';
 import { getShortTokenId } from '../utils/tokenUtils';
@@ -53,13 +53,57 @@ const UserDetailsModal = ({ show, onHide, queueId, tokenId }) => {
           </Alert>
         ) : userDetails ? (
           <div>
-            <div className="d-flex justify-content-between align-items-center mb-3">
-              <h5>{userDetails.userName}</h5>
+            <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+              <div>
+                <h5 className="mb-1">{userDetails.userName || 'Customer'}</h5>
+                <div className="d-flex align-items-center gap-2 flex-wrap">
+                  {userDetails.entrySource === 'QR_GUEST' && (
+                    <Badge bg="info" text="dark">QR Guest</Badge>
+                  )}
+                  {userDetails.entrySource === 'MANUAL' && (
+                    <Badge bg="secondary">Walk-in (Manual)</Badge>
+                  )}
+                  {(!userDetails.entrySource || userDetails.entrySource === 'APP') && (
+                    <Badge bg="primary">App User</Badge>
+                  )}
+                  {userDetails.status && (
+                    <Badge bg={userDetails.status === 'IN_SERVICE' ? 'success' : userDetails.status === 'WAITING' ? 'warning' : 'secondary'}>
+                      {userDetails.status}
+                    </Badge>
+                  )}
+                </div>
+              </div>
               <span className={`badge ${userDetails.detailsVisible ? 'bg-success' : 'bg-secondary'}`}>
                 {userDetails.detailsVisible ? <FaEye /> : <FaEyeSlash />}
                 {userDetails.detailsVisible ? ' Details Visible' : ' Details Private'}
               </span>
             </div>
+
+            {(userDetails.phone || userDetails.email || userDetails.issuedAt) && (
+              <div className="mb-3 p-3 bg-light rounded border">
+                {userDetails.phone && (
+                  <div className="d-flex align-items-center gap-2 mb-2">
+                    <FaPhone className="text-primary" />
+                    <span className="fw-semibold">Mobile:</span>
+                    <a href={`tel:${userDetails.phone}`} className="text-decoration-none">{userDetails.phone}</a>
+                  </div>
+                )}
+                {userDetails.email && (
+                  <div className="d-flex align-items-center gap-2 mb-2">
+                    <FaEnvelope className="text-primary" />
+                    <span className="fw-semibold">Email:</span>
+                    <a href={`mailto:${userDetails.email}`} className="text-decoration-none">{userDetails.email}</a>
+                  </div>
+                )}
+                {userDetails.issuedAt && (
+                  <div className="d-flex align-items-center gap-2">
+                    <FaClock className="text-muted" />
+                    <span className="fw-semibold">Issued At:</span>
+                    <span>{new Date(userDetails.issuedAt).toLocaleString()}</span>
+                  </div>
+                )}
+              </div>
+            )}
             
             {userDetails.detailsVisible ? (
               <div>

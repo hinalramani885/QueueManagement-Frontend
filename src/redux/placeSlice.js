@@ -76,6 +76,19 @@ export const fetchMyPlaces = createAsyncThunk(
   }
 );
 
+/** ALL places in the system (ADMIN only), with creator details. */
+export const fetchAllAdminPlaces = createAsyncThunk(
+  'places/fetchAllAdmin',
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await placeService.getAllAdminPlaces();
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(error);
+    }
+  }
+);
+
 /** Places the logged-in PROVIDER created or is assigned to. */
 export const fetchProviderPlaces = createAsyncThunk(
   'places/fetchProvider',
@@ -177,6 +190,18 @@ const placeSlice = createSlice({
         state.items = action.payload;
       })
       .addCase(fetchMyPlaces.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
+      })
+      .addCase(fetchAllAdminPlaces.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(fetchAllAdminPlaces.fulfilled, (state, action) => {
+        state.loading = false;
+        state.items = action.payload;
+      })
+      .addCase(fetchAllAdminPlaces.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload;
       })

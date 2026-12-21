@@ -2,11 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { Alert, Badge, Button, Card, Spinner, Table } from 'react-bootstrap';
-import { fetchMyPlaces } from '../../redux/placeSlice';
+import { fetchAllAdminPlaces } from '../../redux/placeSlice';
 import { fetchAdminServices } from '../../redux/serviceSlice';
 import { apiErrorMessage, creatorRole, editPlacePath, filterByCreator, servicesPath } from '../../utils/catalog';
 import CreatorBadge from './CreatorBadge';
 import CreatorFilter from './CreatorFilter';
+import PlaceQRCodeModal from '../PlaceQRCodeModal';
 import './CatalogTables.css';
 
 const countByCreator = (items) => ({
@@ -25,14 +26,16 @@ const CatalogTables = () => {
   const { items: places, loading: placesLoading, error: placesError } = useSelector((state) => state.places);
   const { items: services, loading: servicesLoading, error: servicesError } = useSelector((state) => state.services.adminServices);
   const [filter, setFilter] = useState('ALL');
+  const [qrPlace, setQrPlace] = useState(null);
+  const [showQrModal, setShowQrModal] = useState(false);
 
   const refresh = () => {
-    dispatch(fetchMyPlaces());
+    dispatch(fetchAllAdminPlaces());
     dispatch(fetchAdminServices());
   };
 
   useEffect(() => {
-    dispatch(fetchMyPlaces());
+    dispatch(fetchAllAdminPlaces());
     dispatch(fetchAdminServices());
   }, [dispatch]);
 
@@ -91,6 +94,18 @@ const CatalogTables = () => {
                     </td>
                     <td data-label="Created by"><CreatorBadge item={place} /></td>
                     <td data-label="Actions" className="text-end text-nowrap">
+                      <Button
+                        size="sm"
+                        variant="outline-dark"
+                        className="me-2"
+                        onClick={() => {
+                          setQrPlace(place);
+                          setShowQrModal(true);
+                        }}
+                        aria-label={`QR Code for ${place.name}`}
+                      >
+                        <i className="bi bi-qr-code me-1" />QR
+                      </Button>
                       <Button size="sm" variant="outline-primary" className="me-2" onClick={() => navigate(servicesPath('ADMIN', place.id))}>
                         Services
                       </Button>
@@ -153,6 +168,16 @@ const CatalogTables = () => {
           )}
         </Card.Body>
       </Card>
+
+      <PlaceQRCodeModal
+        show={showQrModal}
+        onHide={() => setShowQrModal(false)}
+        place={qrPlace}
+        onPlaceUpdated={(updated) => {
+          setQrPlace(updated);
+          dispatch(fetchAllAdminPlaces());
+        }}
+      />
     </div>
   );
 };

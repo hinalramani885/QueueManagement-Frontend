@@ -8,6 +8,22 @@ import { Card, Button, Badge } from 'react-bootstrap';
 import CancelTokenModal from './CancelTokenModal';
 import axiosInstance from '../utils/axiosInstance';
 
+const renderSourceBadge = (token) => {
+    if (token.isEmergency) {
+        return <Badge bg="danger" className="ms-2">Emergency</Badge>;
+    }
+    if (token.entrySource === 'QR_GUEST') {
+        return <Badge bg="info" text="dark" className="ms-2">QR Guest</Badge>;
+    }
+    if (token.entrySource === 'MANUAL') {
+        return <Badge bg="secondary" className="ms-2">Walk-in</Badge>;
+    }
+    if (token.isGroup) {
+        return <Badge bg="primary" className="ms-2">Group ({token.groupSize || token.groupMembers?.length || 2})</Badge>;
+    }
+    return null;
+};
+
 // "Serve next" is triggered from the ProviderDashboard toolbar, not from this list
 const QueueList = ({ queue, onViewUserDetails }) => {
     const [showCancelModal, setShowCancelModal] = useState(false);
@@ -90,6 +106,14 @@ const QueueList = ({ queue, onViewUserDetails }) => {
                                 <h4 className="queuelist-serving-title">Now Serving</h4>
                             </div>
                             <h1 className="queuelist-serving-token">{getShortTokenId(inServiceToken.tokenId)}</h1>
+                            {(inServiceToken.userName || inServiceToken.entrySource) && (
+                                <div className="mb-3 text-center">
+                                    {inServiceToken.userName && (
+                                        <span className="fw-semibold fs-5">{inServiceToken.userName}</span>
+                                    )}
+                                    {renderSourceBadge(inServiceToken)}
+                                </div>
+                            )}
                             <div className="queuelist-serving-actions">
                                 <Button
                                     onClick={() => onViewUserDetails(inServiceToken.tokenId)}
@@ -133,7 +157,13 @@ const QueueList = ({ queue, onViewUserDetails }) => {
                                                     >
                                                         <Card.Body>
                                                             <div className="queuelist-item-content">
-                                                                <span className="queuelist-token-number">{getShortTokenId(token.tokenId)}</span>
+                                                                <div className="d-flex align-items-center flex-wrap gap-1">
+                                                                    <span className="queuelist-token-number">{getShortTokenId(token.tokenId)}</span>
+                                                                    {token.userName && (
+                                                                        <span className="ms-2 fw-semibold text-dark">{token.userName}</span>
+                                                                    )}
+                                                                    {renderSourceBadge(token)}
+                                                                </div>
                                                                 <div className="queuelist-item-actions">
                                                                     <Button
                                                                         onClick={() => onViewUserDetails(token.tokenId)}
