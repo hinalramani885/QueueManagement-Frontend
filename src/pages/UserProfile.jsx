@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { logout, updatePreferences } from '../redux/authSlice'; // import updatePreferences
 import { authService } from '../services/authService';
 import { toast } from 'react-toastify';
+import { MOBILE_REGEX, MOBILE_ERROR_MESSAGE } from '../validation/authSchema';
 import './UserProfile.css';
 import { backendUrl } from '../config';
 
@@ -80,13 +81,18 @@ const UserProfile = () => {
 
     const handleProfileUpdate = async (e) => {
         e.preventDefault();
+        const trimmedPhone = phoneNumber.trim();
+        if (!MOBILE_REGEX.test(trimmedPhone)) {
+            toast.error(MOBILE_ERROR_MESSAGE);
+            return;
+        }
         setIsSubmitting(true);
         try {
-            await authService.updateProfile({ name, phoneNumber, profileImageUrl });
+            await authService.updateProfile({ name, phoneNumber: trimmedPhone, profileImageUrl });
             toast.success('Profile updated successfully!');
-            dispatch({ type: 'auth/updateProfile', payload: { name, phoneNumber, profileImageUrl } });
+            dispatch({ type: 'auth/updateProfile', payload: { name, phoneNumber: trimmedPhone, profileImageUrl } });
         } catch (error) {
-            toast.error('Failed to update profile.');
+            toast.error(error?.message || 'Failed to update profile.');
             console.error('Profile update error:', error);
         } finally {
             setIsSubmitting(false);
@@ -275,12 +281,15 @@ const UserProfile = () => {
                                     <div className="input-with-icon">
                                         <i className="fas fa-phone"></i>
                                         <Form.Control
-                                            type="text"
+                                            type="tel"
+                                            inputMode="numeric"
                                             value={phoneNumber}
                                             onChange={(e) => setPhoneNumber(e.target.value)}
-                                            placeholder='Enter Your Phone Number'
+                                            placeholder='9876543210'
                                             minLength={10}
-                                            maxLength={15}
+                                            maxLength={10}
+                                            pattern="[6-9][0-9]{9}"
+                                            title={MOBILE_ERROR_MESSAGE}
                                             required
                                         />
                                     </div>

@@ -61,7 +61,7 @@ const Register = () => {
           : 'Registration successful! Please verify your email.');
         navigate('/verify-email', { state: { email: values.email } });
       } catch (err) {
-        toast.error(err.response?.data || 'Registration failed');
+        toast.error(err?.message || 'Registration failed');
       }
     },
   });
@@ -120,10 +120,12 @@ const Register = () => {
               <input
                 type="tel"
                 name="phoneNumber"
+                inputMode="numeric"
+                maxLength={10}
                 className={`form-control border-start-0 ${touched.phoneNumber && errors.phoneNumber ? 'is-invalid' : ''}`}
                 value={values.phoneNumber}
                 onChange={handleChange}
-                placeholder="+91 9876543210"
+                placeholder="9876543210"
                 autoComplete="off"
               />
               {touched.phoneNumber && errors.phoneNumber && <div className="invalid-feedback">{errors.phoneNumber}</div>}

@@ -41,7 +41,11 @@ const FeedbackForm = ({ show, onHide, tokenId, queueId, onFeedbackSubmitted }) =
       await axiosInstance.post('/feedback', {
         tokenId,
         queueId,
-        ...formData
+        rating: formData.rating,
+        comment: formData.comment,
+        staffRating: formData.staffRating > 0 ? formData.staffRating : undefined,
+        serviceRating: formData.serviceRating > 0 ? formData.serviceRating : undefined,
+        waitTimeRating: formData.waitTimeRating > 0 ? formData.waitTimeRating : undefined
       });
      
       toast.success('Thank you for your feedback!');

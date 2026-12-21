@@ -1,4 +1,5 @@
 import PlanCheckout from '../components/checkout/PlanCheckout';
+import { TRUSTED_DOMAINS } from '../validation/authSchema';
 
 // Same plans and prices as the admin-bought provider tokens (PaymentService.createOrder)
 const plans = [
@@ -31,8 +32,6 @@ const plans = [
     features: ['Never expires', 'One-time payment, no renewals', 'Everything in Standard'],
   },
 ];
-
-const TRUSTED_DOMAINS = ['gmail.com', 'outlook.com', 'yahoo.com', 'hotmail.com', 'protonmail.com', 'zoho.com', 'icloud.com'];
 
 /** Public page: a service provider buys their own registration token; they add their place after signing up. */
 const BecomeProviderPage = () => (

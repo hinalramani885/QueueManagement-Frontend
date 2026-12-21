@@ -43,7 +43,7 @@ const VerifyEmail = () => {
       toast.success('Email verified! You can now log in.');
       navigate('/login');
     } catch (err) {
-      toast.error(err.response?.data || 'Verification failed');
+      toast.error(err?.message || 'Verification failed');
       setSubmitting(false); // allow retry on failure
     }
   }, [email, navigate, submitting]);
@@ -56,7 +56,7 @@ const VerifyEmail = () => {
       setOtp(['', '', '', '', '', '']);
       setTimer(60);
     } catch (err) {
-      toast.error(err.response?.data || 'Resend failed');
+      toast.error(err?.message || 'Resend failed');
     } finally {
       setResending(false);
     }

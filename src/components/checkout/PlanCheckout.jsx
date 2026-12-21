@@ -6,6 +6,7 @@ import Swal from 'sweetalert2';
 import { AnimatePresence, motion as Motion } from 'framer-motion';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import axiosInstance from '../../utils/axiosInstance';
+import { MOBILE_REGEX, MOBILE_ERROR_MESSAGE } from '../../validation/authSchema';
 import './PlanCheckout.css';
 
 const RAZORPAY_KEY = import.meta.env.VITE_RAZORPAY_KEY_ID;
@@ -13,7 +14,7 @@ const IS_TEST_KEY = typeof RAZORPAY_KEY === 'string' && RAZORPAY_KEY.startsWith(
 
 // Same rules as the backend (PayerDetails.java)
 const UPI_REGEX = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z][a-zA-Z0-9]{1,63}$/;
-const PHONE_REGEX = /^(\+91)?[6-9]\d{9}$/;
+const PHONE_REGEX = MOBILE_REGEX;
 
 const UPI_HANDLES = ['@okaxis', '@okhdfcbank', '@oksbi', '@ybl', '@paytm', '@upi'];
 
@@ -26,7 +27,7 @@ const METHODS = [
 
 const METHOD_LABELS = Object.fromEntries(METHODS.map((m) => [m.id, m.label]));
 
-const cleanPhone = (value) => (value || '').replace(/[\s-]/g, '');
+const cleanPhone = (value) => (value || '').trim();
 
 const themedSwal = (options) => {
   const isDark = document.body.classList.contains('dark-mode');
@@ -90,7 +91,7 @@ const PlanCheckout = ({
         }),
       phone: Yup.string()
         .required('Mobile number is required')
-        .test('phone', 'Enter a valid 10-digit Indian mobile number', (value) => PHONE_REGEX.test(cleanPhone(value))),
+        .test('phone', MOBILE_ERROR_MESSAGE, (value) => PHONE_REGEX.test(cleanPhone(value))),
       method: Yup.string().oneOf(METHODS.map((m) => m.id)).required(),
       upiId: Yup.string()
         .trim()
@@ -177,28 +178,15 @@ const PlanCheckout = ({
         name: checkoutName,
         description: `${checkoutDescription} – ${plan.name}`,
         order_id: orderId,
-        // Documented prefill keys are name, email, contact and method ("method" only works when
-        // contact and email are also prefilled). Razorpay has no prefill for a UPI ID.
+        // Documented prefill keys are name, email and contact. Razorpay has no prefill for a UPI ID.
+        // We intentionally let Razorpay display all enabled payment methods (UPI, Card, Net Banking, Wallet)
+        // cleanly so switching methods inside the modal never breaks or hides options.
         prefill: {
           name,
           email,
           contact: phone.startsWith('+') ? phone : `+91${phone}`,
-          method: values.method,
         },
-        notes: { plan: plan.tokenType, ...(upiId ? { upiId } : {}) },
-        // Show the method chosen on our page first; the other methods stay available below it
-        config: {
-          display: {
-            blocks: {
-              preferred: {
-                name: `Pay using ${METHOD_LABELS[values.method]}`,
-                instruments: [{ method: values.method }],
-              },
-            },
-            sequence: ['block.preferred'],
-            preferences: { show_default_blocks: true },
-          },
-        },
+        notes: { plan: plan.tokenType, preferredMethod: values.method, ...(upiId ? { upiId } : {}) },
         theme: { color: variant === 'provider' ? '#14b8a6' : '#6366f1' },
         modal: {
           ondismiss: () => setLoadingPlan(null),
@@ -247,7 +235,11 @@ const PlanCheckout = ({
       rzp.open();
     } catch (error) {
       setLoadingPlan(null);
-      themedSwal({ icon: 'error', title: 'Could not start payment', text: error?.response?.data?.message || 'Order creation failed.' });
+      themedSwal({
+        icon: 'error',
+        title: 'Could not start payment',
+        text: error?.message || error?.response?.data?.message || 'Order creation failed.',
+      });
     }
   };
 
@@ -312,7 +304,7 @@ const PlanCheckout = ({
                 <label className="pc-label" htmlFor="pc-phone">Mobile number</label>
                 <div className={`pc-input ${fieldInvalid('phone') ? 'is-invalid' : ''}`}>
                   <i className="bi bi-telephone" />
-                  <input id="pc-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210"
+                  <input id="pc-phone" name="phone" type="tel" inputMode="numeric" maxLength={10} autoComplete="tel" placeholder="9876543210"
                     value={values.phone} onChange={formik.handleChange} onBlur={formik.handleBlur} />
                 </div>
                 {fieldInvalid('phone') && <div className="pc-error">{errors.phone}</div>}
@@ -382,20 +374,23 @@ const PlanCheckout = ({
                           <button key={h} type="button" className="pc-chip" onClick={() => applyHandle(h)}>{h}</button>
                         ))}
                       </div>
-                      {IS_TEST_KEY && (
-                        <div className="pc-test-hint">
-                          <i className="bi bi-info-circle" /> <b>Test mode:</b> UPI QR codes can&apos;t be paid with a real
-                          app. To test, choose <b>Net Banking</b> in the Razorpay window, pick any bank and click
-                          <i> Success</i>, or use a{' '}
-                          <a href="https://razorpay.com/docs/payments/payments/test-card-details/" target="_blank" rel="noreferrer">
-                            Razorpay test card
-                          </a>.
-                        </div>
-                      )}
                     </div>
                   </Motion.div>
                 )}
               </AnimatePresence>
+
+              {IS_TEST_KEY && (
+                <div className="col-12">
+                  <div className="pc-test-hint">
+                    <i className="bi bi-info-circle" /> <b>Test mode:</b> UPI QR codes can&apos;t be paid with a real
+                    app. To test, choose <b>Net Banking</b> in the Razorpay window, pick any bank and click
+                    <i> Success</i>, or use a{' '}
+                    <a href="https://razorpay.com/docs/payments/payments/test-card-details/" target="_blank" rel="noreferrer">
+                      Razorpay test card
+                    </a>.
+                  </div>
+                </div>
+              )}
             </div>
           </form>
         </Motion.section>
@@ -428,7 +423,7 @@ const PlanCheckout = ({
                   {loadingPlan === plan.tokenType ? (
                     <><span className="spinner-border spinner-border-sm" role="status" /> Opening checkout…</>
                   ) : (
-                    <><i className={`bi ${values.method === 'upi' ? 'bi-phone' : 'bi-lock-fill'}`} /> Pay ₹{plan.price}{values.method === 'upi' ? ' with UPI' : ''}</>
+                    <><i className={`bi ${values.method === 'upi' ? 'bi-phone' : 'bi-lock-fill'}`} /> Pay ₹{plan.price} with {METHOD_LABELS[values.method]}</>
                   )}
                 </button>
               </Motion.article>

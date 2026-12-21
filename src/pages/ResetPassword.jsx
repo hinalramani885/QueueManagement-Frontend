@@ -6,6 +6,13 @@ import { toast } from 'react-toastify';
 import { FaEye, FaEyeSlash, FaCheckCircle, FaTimesCircle } from 'react-icons/fa';
 import './ResetPassword.css';
 
+const extractErrorMessage = (err, fallback) => {
+  const data = err?.response?.data;
+  if (typeof data === 'string' && data.trim()) return data;
+  if (data?.message) return data.message;
+  return err?.message || fallback;
+};
+
 const ResetPassword = () => {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -15,6 +22,12 @@ const ResetPassword = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const email = location.state?.email;
+
+  useEffect(() => {
+    if (!email) {
+      navigate('/forgot-password', { replace: true });
+    }
+  }, [email, navigate]);
 
   // Password strength calculation
   useEffect(() => {
@@ -52,7 +65,7 @@ const ResetPassword = () => {
       toast.success('Password reset successful!');
       navigate('/login');
     } catch (err) {
-      toast.error(err.response?.data || 'Password reset failed');
+      toast.error(extractErrorMessage(err, 'Password reset failed'));
     }
   };
 
