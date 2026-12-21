@@ -42,6 +42,7 @@ import AboutUs from './pages/AboutUs';
 import Legal from "./pages/Legal"
 import Documentation from './pages/Documentation';
 import HowToUse from './pages/HowToUse';
+import GuestJoinQueue from './pages/GuestJoinQueue';
 
 function App() {
   const { token, role } = useSelector((state) => state.auth);
@@ -130,6 +131,8 @@ function App() {
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/pricing" element={<PricingPage />} />
             <Route path="/become-provider" element={<BecomeProviderPage />} />
+            <Route path="/join/queue/:qrToken" element={<GuestJoinQueue mode="queue" />} />
+            <Route path="/join/:qrToken" element={<GuestJoinQueue mode="place" />} />
             <Route path="/customer/queue/:queueId" element={<CustomerQueue />} />
             <Route path="/about" element={<AboutUs />} />
             <Route path="/documentation" element={<Documentation />} />

@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
-import { fetchMyPlaces, fetchProviderPlaces, deletePlace } from '../redux/placeSlice';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { fetchAllAdminPlaces, fetchProviderPlaces, deletePlace } from '../redux/placeSlice';
 import { Card, Button, Spinner, Alert, Row, Col, Modal, FormControl, InputGroup, Form } from 'react-bootstrap';
-import { FaPlus, FaEdit, FaTrash, FaBuilding, FaInfoCircle, FaSearch, FaStar } from 'react-icons/fa';
+import { FaPlus, FaEdit, FaTrash, FaBuilding, FaInfoCircle, FaSearch, FaStar, FaQrcode } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import './AdminPlaces.css'; // The new CSS file for the enhanced design
 import CreatorBadge from './catalog/CreatorBadge';
 import CreatorFilter from './catalog/CreatorFilter';
+import PlaceQRCodeModal from './PlaceQRCodeModal';
 import { apiErrorMessage, creatorRole, editPlacePath, filterByCreator, newPlacePath, servicesPath } from '../utils/catalog';
 
 /**
@@ -18,22 +19,55 @@ import { apiErrorMessage, creatorRole, editPlacePath, filterByCreator, newPlaceP
 const AdminPlaces = () => {
     const dispatch = useDispatch();
     const navigate = useNavigate();
+    const location = useLocation();
     const { items: places, loading, error } = useSelector((state) => state.places);
-    const { token, role, id: userId } = useSelector((state) => state.auth);
+    const { token, role, id: userId, name: userName } = useSelector((state) => state.auth);
     const isAdmin = role === 'ADMIN';
     const [creatorFilter, setCreatorFilter] = useState('ALL');
 
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [placeToDelete, setPlaceToDelete] = useState(null);
+    const [qrPlace, setQrPlace] = useState(null);
+    const [showQrModal, setShowQrModal] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
 
     useEffect(() => {
         if (token && role === 'ADMIN') {
-            dispatch(fetchMyPlaces());
+            dispatch(fetchAllAdminPlaces());
         } else if (token && role === 'PROVIDER') {
             dispatch(fetchProviderPlaces());
         }
     }, [dispatch, token, role]);
+
+    // Automatically open the newly generated QR code modal right after a place is created
+    useEffect(() => {
+        if (location.state?.newPlaceQr) {
+            const newPlace = {
+                ...location.state.newPlaceQr,
+                createdByName: location.state.newPlaceQr.createdByName || userName || 'Provider',
+            };
+            setQrPlace(newPlace);
+            setShowQrModal(true);
+            navigate(location.pathname, { replace: true, state: {} });
+        }
+    }, [location.state, location.pathname, navigate, userName]);
+
+    const handleOpenQr = (place) => {
+        setQrPlace({
+            ...place,
+            createdByName: place.createdByName || (!isAdmin && place.createdBy === userId ? userName : 'Provider'),
+        });
+        setShowQrModal(true);
+    };
+
+    const handlePlaceQrUpdated = (updatedPlace) => {
+        setQrPlace(updatedPlace);
+        if (isAdmin) {
+            dispatch(fetchAllAdminPlaces());
+        } else {
+            dispatch(fetchProviderPlaces());
+        }
+    };
 
     const handleEditPlace = (placeId) => {
         navigate(editPlacePath(role, placeId));
@@ -97,8 +131,8 @@ const AdminPlaces = () => {
                     <h1 className="mb-1 ql-ap-heading">My Places</h1>
                     <p className="text-muted mb-0 small">
                         {isAdmin
-                            ? 'All places you own, including places created by your providers.'
-                            : 'Places you created or that are assigned to you.'}
+                            ? 'All places across the platform, with creator details and QR codes.'
+                            : 'Only places you created or that are assigned to you.'}
                     </p>
                 </div>
                 <div className="d-flex flex-column flex-sm-row gap-3 w-100 w-md-auto">
@@ -179,13 +213,22 @@ const AdminPlaces = () => {
                                         {place.description}
                                     </Card.Text>
                                     <div className="mt-auto d-grid gap-2">
-                                        <Button
-                                            variant="dark"
-                                            onClick={() => handleManageServices(place.id)}
-                                            className="ql-ap-btn-manage-services"
-                                        >
-                                            Manage Services
-                                        </Button>
+                                        <div className="d-flex gap-2">
+                                            <Button
+                                                variant="primary"
+                                                onClick={() => handleOpenQr(place)}
+                                                className="flex-fill"
+                                            >
+                                                <FaQrcode className="me-1" /> QR Code
+                                            </Button>
+                                            <Button
+                                                variant="dark"
+                                                onClick={() => handleManageServices(place.id)}
+                                                className="flex-fill ql-ap-btn-manage-services"
+                                            >
+                                                Manage Services
+                                            </Button>
+                                        </div>
                                         <div className="d-flex gap-2">
                                             <Button
                                                 variant="outline-secondary"
@@ -227,6 +270,13 @@ const AdminPlaces = () => {
                     </Button>
                 </Modal.Footer>
             </Modal>
+
+            <PlaceQRCodeModal
+                show={showQrModal}
+                onHide={() => setShowQrModal(false)}
+                place={qrPlace}
+                onPlaceUpdated={handlePlaceQrUpdated}
+            />
         </div>
     );
 };

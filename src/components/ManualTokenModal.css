@@ -1,0 +1,43 @@
+.mtm-slip {
+  padding: 1rem 0.5rem;
+}
+
+.mtm-slip-label {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.mtm-slip-number {
+  font-size: 3rem;
+  font-weight: 900;
+  color: #2563eb;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  margin: 0.25rem 0;
+}
+
+.mtm-slip-name {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.mtm-slip-note {
+  font-size: 0.85rem;
+  color: #475569;
+  background: #f1f5f9;
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+}
+
+body.dark-mode .mtm-slip-name {
+  color: #f8fafc;
+}
+
+body.dark-mode .mtm-slip-note {
+  background: #1e293b;
+  color: #cbd5e1;
+}

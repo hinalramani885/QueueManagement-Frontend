@@ -136,11 +136,12 @@ const PlaceForm = () => {
             if (isEdit) {
                 await dispatch(updatePlace({ id, placeData: finalFormData })).unwrap();
                 toast.success('Place updated successfully!');
+                navigate(placesHome(role));
             } else {
-                await dispatch(createPlace(finalFormData)).unwrap();
-                toast.success('Place created successfully!');
+                const createdPlace = await dispatch(createPlace(finalFormData)).unwrap();
+                toast.success('Place created! Your unique QR code is ready.');
+                navigate(placesHome(role), { state: { newPlaceQr: createdPlace } });
             }
-            navigate(placesHome(role));
         } catch (error) {
             toast.error(`Failed to ${isEdit ? 'update' : 'create'} place: ${apiErrorMessage(error)}`);
         }
