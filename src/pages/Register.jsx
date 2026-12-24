@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faUser, faEnvelope, faPhone, faLock, faKey,
-  faBell, faPalette, faEye, faEyeSlash
+  faPalette, faEye, faEyeSlash
 } from '@fortawesome/free-solid-svg-icons';
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import './Register.css';
@@ -35,10 +35,7 @@ const Register = () => {
       token: searchParams.get('token') || '',
       preferences: {
         emailNotifications: true,
-        smsNotifications: false,
         pushNotifications: true,
-        language: 'en',
-        defaultSearchRadius: 5,
         darkMode: false
       }
     },
@@ -199,6 +196,14 @@ const Register = () => {
                 />
                 {touched.token && errors.token && <div className="invalid-feedback">{errors.token}</div>}
               </div>
+              <div className="mt-2 small">
+                <Link
+                  to={role === 'PROVIDER' ? '/become-provider' : '/pricing'}
+                  className="text-decoration-none"
+                >
+                  Don&apos;t have a token? Buy one
+                </Link>
+              </div>
             </div>
           )}
 
@@ -237,21 +242,6 @@ const Register = () => {
               <div className="form-check mb-2">
                 <input
                   type="checkbox"
-                  name="preferences.smsNotifications"
-                  className="form-check-input"
-                  checked={values.preferences.smsNotifications}
-                  onChange={handleChange}
-                  id="smsNotifications"
-                />
-                <label className="form-check-label" htmlFor="smsNotifications">
-                  <FontAwesomeIcon icon={faBell} className="me-2" />
-                  SMS Notifications
-                </label>
-              </div>
-
-              <div className="form-check mb-2">
-                <input
-                  type="checkbox"
                   name="preferences.pushNotifications"
                   className="form-check-input"
                   checked={values.preferences.pushNotifications}
@@ -277,34 +267,6 @@ const Register = () => {
                   <FontAwesomeIcon icon={faPalette} className="me-2" />
                   Dark Mode
                 </label>
-              </div>
-
-              <div className="mb-2">
-                <label className="form-label">Language</label>
-                <select
-                  name="preferences.language"
-                  className="form-control"
-                  value={values.preferences.language}
-                  onChange={handleChange}
-                >
-                  <option value="en">English</option>
-                  <option value="es">Spanish</option>
-                  <option value="fr">French</option>
-                  <option value="de">German</option>
-                </select>
-              </div>
-
-              <div className="mb-2">
-                <label className="form-label">Default Search Radius (km)</label>
-                <input
-                  type="number"
-                  name="preferences.defaultSearchRadius"
-                  className="form-control"
-                  value={values.preferences.defaultSearchRadius}
-                  onChange={handleChange}
-                  min="1"
-                  max="100"
-                />
               </div>
             </div>
           )}

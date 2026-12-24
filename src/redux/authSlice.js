@@ -12,10 +12,7 @@ const getInitialState = () => {
   const isVerified = localStorage.getItem('isVerified') === 'true';
   const preferences = JSON.parse(localStorage.getItem('preferences') || 'null') || {
     emailNotifications: true,
-    smsNotifications: false,
     pushNotifications: true,
-    language: 'en',
-    defaultSearchRadius: 5,
     darkMode: false,
     favoritePlaceIds: []
   };
@@ -51,10 +48,7 @@ const authSlice = createSlice({
       state.isVerified = isVerified || false;
       state.preferences = preferences || {
         emailNotifications: true,
-        smsNotifications: false,
         pushNotifications: true,
-        language: 'en',
-        defaultSearchRadius: 5,
         darkMode: false,
         favoritePlaceIds: []
       };
@@ -127,10 +121,7 @@ const authSlice = createSlice({
       state.isVerified = false;
       state.preferences = {
         emailNotifications: true,
-        smsNotifications: false,
         pushNotifications: true,
-        language: 'en',
-        defaultSearchRadius: 5,
         darkMode: false,
         favoritePlaceIds: []
       };

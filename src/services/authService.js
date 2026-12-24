@@ -11,5 +11,6 @@ export const authService = {
     }
   }),
   changePassword: (passwordData) => axiosInstance.put('/user/password', passwordData),
+  updatePreferences: (preferences) => axiosInstance.put('/user/preferences', preferences),
   deleteAccount: () => axiosInstance.delete('/user/account'),
 };

@@ -58,9 +58,7 @@ const Login = () => {
               isVerified: isVerified || false,
               preferences: preferences || {
                 emailNotifications: true,
-                smsNotifications: false,
-                language: 'en',
-                defaultSearchRadius: 5,
+                pushNotifications: true,
                 darkMode: false,
                 favoritePlaceIds: [],
               },

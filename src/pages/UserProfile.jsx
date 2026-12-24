@@ -26,10 +26,7 @@ const UserProfile = () => {
     const [showAvatarModal, setShowAvatarModal] = useState(false);
     const [preferences, setPreferences] = useState({
         emailNotifications: true,
-        smsNotifications: false,
         pushNotifications: true,
-        language: 'en',
-        defaultSearchRadius: 5,
         darkMode: false,
         favoritePlaceIds: []
     });
@@ -185,10 +182,16 @@ const UserProfile = () => {
     const handleSavePreferences = async () => {
         setIsSubmitting(true);
         try {
-            dispatch(updatePreferences(preferences));
+            const payload = {
+                emailNotifications: Boolean(preferences.emailNotifications),
+                pushNotifications: Boolean(preferences.pushNotifications),
+                darkMode: Boolean(preferences.darkMode),
+            };
+            const response = await authService.updatePreferences(payload);
+            dispatch(updatePreferences(response?.data || payload));
             toast.success('Preferences saved!');
-        } catch {
-            toast.error('Failed to save preferences.');
+        } catch (error) {
+            toast.error(error?.message || 'Failed to save preferences.');
         } finally {
             setIsSubmitting(false);
         }
@@ -383,16 +386,8 @@ const UserProfile = () => {
                                 <Form.Group className="mb-3">
                                     <Form.Check
                                         type="switch"
-                                        label="SMS Notifications"
-                                        checked={preferences.smsNotifications}
-                                        onChange={(e) => setPreferences({ ...preferences, smsNotifications: e.target.checked })}
-                                    />
-                                </Form.Group>
-                                <Form.Group className="mb-3">
-                                    <Form.Check
-                                        type="switch"
                                         label="Push Notifications"
-                                        checked={preferences.pushNotifications}
+                                        checked={Boolean(preferences.pushNotifications)}
                                         onChange={(e) => setPreferences({ ...preferences, pushNotifications: e.target.checked })}
                                     />
                                     <Form.Text className="text-muted">
