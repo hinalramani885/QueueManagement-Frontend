@@ -23,8 +23,12 @@ const Footer = () => {
       <div className="footer-container">
         {/* Brand Section */}
         <div className="footer-brand">
-          <img src="/qflow-logo.png" alt="QFlow" className="footer-logo" width="120" height="123" />
-          <h2 className="brand-name visually-hidden">QFlow</h2>
+          <Link to="/" className="qf-brand footer-brand-link d-inline-flex align-items-center" aria-label="QFlow home">
+            <span className="qf-brand-mark">
+              <img src="/qflow-mark.png" alt="" width="46" height="35" />
+            </span>
+            <span className="qf-brand-text">Q<span>Flow</span></span>
+          </Link>
           <p className="brand-tagline">
             Making your waiting experience simple, smart, and seamless.
           </p>

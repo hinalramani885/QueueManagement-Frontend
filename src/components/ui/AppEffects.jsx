@@ -21,6 +21,24 @@ const AppEffects = () => {
     applyAccent(getAccent());
   }, []);
 
+  // Scroll to top on every route navigation so pages like Login/Sign Up open at the top on mobile
+  useEffect(() => {
+    if (location.hash) return;
+    const scrollTop = () => {
+      try {
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      } catch {
+        window.scrollTo(0, 0);
+      }
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    };
+    scrollTop();
+    // Run once more after paint in case the previous page layout or mobile menu collapse just finished
+    const raf = window.requestAnimationFrame(scrollTop);
+    return () => window.cancelAnimationFrame(raf);
+  }, [location.pathname, location.search, location.hash]);
+
   // Reading progress
   useEffect(() => {
     const onScroll = () => {
