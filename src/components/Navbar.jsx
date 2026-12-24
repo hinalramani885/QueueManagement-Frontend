@@ -12,6 +12,7 @@ import AccentPicker from './ui/AccentPicker';
 import { toggleDarkMode } from '../redux/authSlice';
 import { toast } from "react-toastify";
 import { messaging, getToken } from '../firebase';
+import { authService } from '../services/authService';
 import axiosInstance from '../utils/axiosInstance';
 import { backendUrl } from '../config';
 
@@ -126,12 +127,6 @@ const getInitials = (fullName) =>
                     <Button className="ql-nav-btn-outline" onClick={() => navigate('/register')}>
                       <i className="bi bi-person-plus me-2"></i>Sign Up
                     </Button>
-                    <Button className="ql-nav-btn-warning" onClick={() => navigate('/pricing')}>
-                      <i className="bi bi-star me-2"></i>Be an Admin
-                    </Button>
-                    <Button className="ql-nav-btn-provider" onClick={() => navigate('/become-provider')}>
-                      <i className="bi bi-briefcase me-2"></i>Be a Provider
-                    </Button>
                   </>
                 ) : (
                   <>
@@ -225,7 +220,18 @@ const getInitials = (fullName) =>
                         Profile
                       </NavDropdown.Item>
 
-                      <NavDropdown.Item onClick={() => dispatch(toggleDarkMode())} className="ql-dropdown-item">
+                      <NavDropdown.Item
+                        onClick={() => {
+                          const nextDarkMode = !preferences.darkMode;
+                          dispatch(toggleDarkMode());
+                          if (isAuthenticated) {
+                            authService.updatePreferences({ darkMode: nextDarkMode }).catch((err) => {
+                              console.error('Failed to persist dark mode preference:', err);
+                            });
+                          }
+                        }}
+                        className="ql-dropdown-item"
+                      >
                         <i className="bi bi-moon-stars me-2"></i>
                         {preferences.darkMode ? 'Light Mode' : 'Dark Mode'}
                       </NavDropdown.Item>
