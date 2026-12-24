@@ -1,12 +1,24 @@
 /* AuthFormWrapper.css */
 .auth-form-wrapper {
-  min-height: 100vh;
+  min-height: calc(100vh - 72px);
+  min-height: calc(100svh - 72px);
   background-color: var(--bg-secondary);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 1.5rem;
   transition: background-color 0.3s ease;
+}
+
+@media (max-width: 767.98px) {
+  .auth-form-wrapper {
+    align-items: flex-start;
+    padding: 1.25rem 1rem 3rem;
+  }
+
+  .auth-form-wrapper .card {
+    padding: 1.5rem !important;
+  }
 }
 
 .auth-form-wrapper .card {

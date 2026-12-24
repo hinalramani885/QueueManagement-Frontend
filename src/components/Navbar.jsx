@@ -1,6 +1,6 @@
 // src/components/Navbar.jsx
-import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { Button, NavDropdown, Badge, Collapse } from 'react-bootstrap';
 import { logout } from '../redux/authSlice';
@@ -18,6 +18,7 @@ import { backendUrl } from '../config';
 
 const Navbar = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const dispatch = useDispatch();
   const { token, role, name, profileImageUrl } = useSelector((state) => state.auth);
   const { connected } = useSelector((state) => state.queue);
@@ -25,9 +26,50 @@ const Navbar = () => {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
+  const navRef = useRef(null);
 
   const isAuthenticated = !!token;
   const { preferences } = useSelector((state) => state.auth);
+
+  const scrollToTopNow = () => {
+    try {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    } catch {
+      window.scrollTo(0, 0);
+    }
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  };
+
+  const goTo = (path) => {
+    setOpen(false);
+    navigate(path);
+    scrollToTopNow();
+  };
+
+  // Close mobile menu automatically on route change
+  useEffect(() => {
+    setOpen(false);
+  }, [location.pathname, location.search]);
+
+  // Close mobile menu when tapping outside or pressing Escape
+  useEffect(() => {
+    if (!open) return undefined;
+    const handleOutside = (e) => {
+      if (navRef.current && !navRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    const handleKey = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', handleOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [open]);
 
 
   useEffect(() => {
@@ -52,9 +94,11 @@ const handleLogout = async () => {
   } catch (error) {
     console.error('Failed to remove FCM token:', error);
   } finally {
+    setOpen(false);
     WebSocketService.disconnect();
     dispatch(logout());
     navigate('/');
+    scrollToTopNow();
     toast.info("You have been logged out.");
   }
 };
@@ -80,10 +124,10 @@ const getInitials = (fullName) =>
 
   return (
     <>
-      <nav className={`ql-navbar navbar navbar-expand-lg sticky-top ${scrolled ? 'scrolled' : ''}`}>
+      <nav ref={navRef} className={`ql-navbar navbar navbar-expand-lg sticky-top ${scrolled ? 'scrolled' : ''}`}>
         <div className="container-fluid px-3 px-lg-4">
           {/* QFlow brand: logo mark + name */}
-          <Link to="/" className="navbar-brand d-flex align-items-center qf-brand" aria-label="QFlow home">
+          <Link to="/" onClick={() => { setOpen(false); scrollToTopNow(); }} className="navbar-brand d-flex align-items-center qf-brand" aria-label="QFlow home">
             <span className="qf-brand-mark">
               <img src="/qflow-mark.png" alt="" width="46" height="35" />
             </span>
@@ -121,22 +165,22 @@ const getInitials = (fullName) =>
               <div className="d-flex flex-column flex-lg-row gap-2 align-items-lg-center ms-lg-auto">
                 {!isAuthenticated ? (
                   <>
-                    <Button className="ql-nav-btn" onClick={() => navigate('/login')}>
+                    <Button className="ql-nav-btn" onClick={() => goTo('/login')}>
                       <i className="bi bi-box-arrow-in-right me-2"></i>Login
                     </Button>
-                    <Button className="ql-nav-btn-outline" onClick={() => navigate('/register')}>
+                    <Button className="ql-nav-btn-outline" onClick={() => goTo('/register')}>
                       <i className="bi bi-person-plus me-2"></i>Sign Up
                     </Button>
                   </>
                 ) : (
                   <>
-                    <Button className="ql-nav-btn-outline" onClick={() => navigate('/places')}>
+                    <Button className="ql-nav-btn-outline" onClick={() => goTo('/places')}>
                       <i className="bi bi-buildings me-2"></i>Places
                     </Button>
 
                     {/* 🆕 Add the new search button here */}
                     <Button
-                      onClick={() => navigate('/search')}
+                      onClick={() => goTo('/search')}
                       className="ql-nav-btn-outline"
                     >
                       <FaSearch className="me-1" />
@@ -144,7 +188,7 @@ const getInitials = (fullName) =>
                     </Button>
 
                     <Button
-                      onClick={() => setShowScanner(true)}
+                      onClick={() => { setOpen(false); setShowScanner(true); }}
                       className="ql-nav-btn-outline"
                     >
                       <FaQrcode className="me-1" />
@@ -154,7 +198,7 @@ const getInitials = (fullName) =>
                     {/* Corrected Favorites button using Bootstrap Icons */}
                     <Button
                       className="ql-nav-btn-outline"
-                      onClick={() => navigate('/favorites')}
+                      onClick={() => goTo('/favorites')}
                     >
                       <i className="bi bi-heart-fill me-2 "></i>
                       Favorites
@@ -162,13 +206,13 @@ const getInitials = (fullName) =>
 
                     {role === 'ADMIN' && (
                       <>
-                        <Button className="ql-nav-btn-outline" onClick={() => navigate('/admin/dashboard')}>
+                        <Button className="ql-nav-btn-outline" onClick={() => goTo('/admin/dashboard')}>
                           <i className="bi bi-speedometer2 me-2"></i>My Dashboard
                         </Button>
-                        <Button className="ql-nav-btn-info" onClick={() => navigate('/admin/places')}>
+                        <Button className="ql-nav-btn-info" onClick={() => goTo('/admin/places')}>
                           <i className="bi bi-gear me-2"></i>Manage Places
                         </Button>
-                        <Button className="ql-nav-btn-info" onClick={() => navigate('/provider-pricing')}>
+                        <Button className="ql-nav-btn-info" onClick={() => goTo('/provider-pricing')}>
                           <i className="bi bi-person-plus me-2"></i>Make Providers
                         </Button>
                       </>
@@ -176,17 +220,17 @@ const getInitials = (fullName) =>
 
                     {role === 'PROVIDER' && (
                       <>
-                        <Button className="ql-nav-btn-outline" onClick={() => navigate('/provider/queues')}>
+                        <Button className="ql-nav-btn-outline" onClick={() => goTo('/provider/queues')}>
                           <i className="bi bi-list-check me-2"></i>My Queues
                         </Button>
-                        <Button className="ql-nav-btn-info" onClick={() => navigate('/provider/places')}>
+                        <Button className="ql-nav-btn-info" onClick={() => goTo('/provider/places')}>
                           <i className="bi bi-buildings me-2"></i>My Places
                         </Button>
                       </>
                     )}
 
                     {role === 'USER' && (
-                      <Button className="ql-nav-btn-outline" onClick={() => navigate('/user/dashboard')}>
+                      <Button className="ql-nav-btn-outline" onClick={() => goTo('/user/dashboard')}>
                         <i className="bi bi-speedometer2 me-2"></i>My Dashboard
                       </Button>
                     )}
@@ -215,13 +259,14 @@ const getInitials = (fullName) =>
                         <small className="text-muted text-uppercase">{role}</small>
                       </div>
                       <NavDropdown.Divider className="my-0 ql-dropdown-divider" />
-                      <NavDropdown.Item onClick={() => navigate('/profile')} className="ql-dropdown-item">
+                      <NavDropdown.Item onClick={() => goTo('/profile')} className="ql-dropdown-item">
                         <i className="bi bi-person-circle me-2"></i>
                         Profile
                       </NavDropdown.Item>
 
                       <NavDropdown.Item
                         onClick={() => {
+                          setOpen(false);
                           const nextDarkMode = !preferences.darkMode;
                           dispatch(toggleDarkMode());
                           if (isAuthenticated) {
