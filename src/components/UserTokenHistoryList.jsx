@@ -7,14 +7,14 @@ import './UserTokenHistoryList.css';
 import { getShortTokenId } from '../utils/tokenUtils';
 import TokenHistorySkeleton from './TokenHistorySkeleton'; // optional
 
-const UserTokenHistoryList = ({ days = 30 }) => {
+const UserTokenHistoryList = ({ days = 30, refreshKey = 0 }) => {
   const dispatch = useDispatch();
   const { tokens, loading, loadingMore, error, hasMore, page, size } = useSelector((state) => state.userTokenHistory);
 
   useEffect(() => {
     dispatch(resetHistory());
     dispatch(fetchUserTokenHistory({ days, page: 0, size }));
-  }, [dispatch, days, size]);
+  }, [dispatch, days, size, refreshKey]);
 
   const loadMore = () => {
     if (!loadingMore && hasMore) {
@@ -23,7 +23,9 @@ const UserTokenHistoryList = ({ days = 30 }) => {
   };
 
   const formatDateTime = (dateString) => {
-    return new Date(dateString).toLocaleString();
+    if (!dateString) return '—';
+    const d = new Date(dateString);
+    return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString();
   };
 
   const getStatusBadge = (status) => {
@@ -32,8 +34,14 @@ const UserTokenHistoryList = ({ days = 30 }) => {
         return <Badge bg="success"><FaCheckCircle className="me-1" /> Completed</Badge>;
       case 'CANCELLED':
         return <Badge bg="danger"><FaTimesCircle className="me-1" /> Cancelled</Badge>;
+      case 'IN_SERVICE':
+        return <Badge bg="primary"><FaClock className="me-1" /> In Service</Badge>;
+      case 'WAITING':
+        return <Badge bg="warning" text="dark"><FaClock className="me-1" /> Waiting</Badge>;
+      case 'PENDING':
+        return <Badge bg="secondary">Pending</Badge>;
       default:
-        return <Badge bg="secondary">{status}</Badge>;
+        return <Badge bg="secondary">{status || 'Unknown'}</Badge>;
     }
   };
 
@@ -56,7 +64,15 @@ const UserTokenHistoryList = ({ days = 30 }) => {
     return (
       <Alert variant="danger">
         Error: {error}
-        <Button variant="outline-danger" size="sm" className="ms-3" onClick={() => dispatch(resetHistory())}>
+        <Button
+          variant="outline-danger"
+          size="sm"
+          className="ms-3"
+          onClick={() => {
+            dispatch(resetHistory());
+            dispatch(fetchUserTokenHistory({ days, page: 0, size }));
+          }}
+        >
           Retry
         </Button>
       </Alert>
@@ -65,11 +81,11 @@ const UserTokenHistoryList = ({ days = 30 }) => {
 
   if (tokens.length === 0) {
     return (
-      <Card className="text-center py-5">
+      <Card className="text-center py-5 mb-4 user-token-history-card">
         <Card.Body>
           <FaHistory size={48} className="text-muted mb-3" />
           <h5>No token history found</h5>
-          <p className="text-muted">You haven't completed or cancelled any tokens in the last {days} days.</p>
+          <p className="text-muted mb-0">You haven't generated any tokens in the last {days} days.</p>
         </Card.Body>
       </Card>
     );

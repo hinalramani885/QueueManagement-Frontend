@@ -71,15 +71,15 @@ const UserDashboard = () => {
         if (searchTerm) {
             const filteredP = places.filter(
                 (place) =>
-                    place.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    place.description.toLowerCase().includes(searchTerm.toLowerCase())
+                    (place.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    (place.description || '').toLowerCase().includes(searchTerm.toLowerCase())
             );
             setFilteredPlaces(filteredP);
 
             const filteredS = services.filter(
                 (service) =>
-                    service.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    service.description.toLowerCase().includes(searchTerm.toLowerCase())
+                    (service.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    (service.description || '').toLowerCase().includes(searchTerm.toLowerCase())
             );
             setFilteredServices(filteredS);
         } else {
@@ -399,7 +399,7 @@ const UserDashboard = () => {
             </div>
 
             {/* Token History Section */}
-            <UserTokenHistoryList days={30} />
+            <UserTokenHistoryList days={30} refreshKey={refreshCount} />
 
 
 
