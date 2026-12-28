@@ -5,7 +5,7 @@ import axios from 'axios';
 import './PlaceRatingSummary.css';
 import { API_BASE_URL } from '../config';
 
-const PlaceRatingSummary = ({ placeId }) => {
+const PlaceRatingSummary = ({ placeId, refreshKey = 0 }) => {
   const [ratings, setRatings] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -43,7 +43,7 @@ const PlaceRatingSummary = ({ placeId }) => {
     if (placeId) {
       fetchRatings();
     }
-  }, [placeId]);
+  }, [placeId, refreshKey]);
 
   const StarDisplay = ({ rating }) => {
     // If rating is 0 or less, display empty stars

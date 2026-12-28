@@ -5,7 +5,7 @@ import { toast } from 'react-toastify';
 import axiosInstance from '../utils/axiosInstance';
 import './FeedbackForm.css';
 
-const FeedbackForm = ({ show, onHide, tokenId, queueId, onFeedbackSubmitted }) => {
+const FeedbackForm = ({ show, onHide, tokenId, queueId, placeId, isGuest = false, onFeedbackSubmitted }) => {
   const [formData, setFormData] = useState({
     rating: 0,
     comment: '',
@@ -38,18 +38,24 @@ const FeedbackForm = ({ show, onHide, tokenId, queueId, onFeedbackSubmitted }) =
     setSubmitting(true);
    
     try {
-      await axiosInstance.post('/feedback', {
-        tokenId,
-        queueId,
+      const payload = {
         rating: formData.rating,
         comment: formData.comment,
         staffRating: formData.staffRating > 0 ? formData.staffRating : undefined,
         serviceRating: formData.serviceRating > 0 ? formData.serviceRating : undefined,
         waitTimeRating: formData.waitTimeRating > 0 ? formData.waitTimeRating : undefined
-      });
-     
+      };
+
+      if (isGuest) {
+        await axiosInstance.post('/feedback/guest', { ...payload, tokenId, queueId });
+      } else if (placeId && !tokenId) {
+        await axiosInstance.post(`/feedback/place/${placeId}`, payload);
+      } else {
+        await axiosInstance.post('/feedback', { ...payload, tokenId, queueId });
+      }
+
       toast.success('Thank you for your feedback!');
-      onFeedbackSubmitted();
+      if (onFeedbackSubmitted) onFeedbackSubmitted(formData.rating);
       onHide();
       resetForm();
     } catch (error) {

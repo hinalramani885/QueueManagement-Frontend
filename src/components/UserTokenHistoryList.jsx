@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchUserTokenHistory, resetHistory } from '../redux/userTokenHistorySlice';
 import { Card, Table, Badge, Spinner, Alert, Button } from 'react-bootstrap';
@@ -6,10 +6,12 @@ import { FaHistory, FaStar, FaClock, FaCheckCircle, FaTimesCircle } from 'react-
 import './UserTokenHistoryList.css';
 import { getShortTokenId } from '../utils/tokenUtils';
 import TokenHistorySkeleton from './TokenHistorySkeleton'; // optional
+import FeedbackForm from './FeedbackForm';
 
 const UserTokenHistoryList = ({ days = 30, refreshKey = 0 }) => {
   const dispatch = useDispatch();
   const { tokens, loading, loadingMore, error, hasMore, page, size } = useSelector((state) => state.userTokenHistory);
+  const [feedbackTarget, setFeedbackTarget] = useState(null);
 
   useEffect(() => {
     dispatch(resetHistory());
@@ -45,15 +47,29 @@ const UserTokenHistoryList = ({ days = 30, refreshKey = 0 }) => {
     }
   };
 
-  const getRatingStars = (rating) => {
-    if (!rating) return 'Not rated';
-    return (
-      <span>
-        {[...Array(5)].map((_, i) => (
-          <FaStar key={i} className={i < rating ? 'text-warning' : 'text-muted'} />
-        ))}
-      </span>
-    );
+  const getRatingStars = (token) => {
+    if (token.rating) {
+      return (
+        <span>
+          {[...Array(5)].map((_, i) => (
+            <FaStar key={i} className={i < token.rating ? 'text-warning' : 'text-muted'} />
+          ))}
+        </span>
+      );
+    }
+    if (token.status === 'COMPLETED' && token.tokenId && token.queueId) {
+      return (
+        <Button
+          size="sm"
+          variant="outline-warning"
+          className="text-dark fw-semibold"
+          onClick={() => setFeedbackTarget({ tokenId: token.tokenId, queueId: token.queueId })}
+        >
+          <FaStar className="text-warning me-1" /> Rate
+        </Button>
+      );
+    }
+    return <span className="text-muted small">Not rated</span>;
   };
 
   if (loading) {
@@ -129,7 +145,7 @@ const UserTokenHistoryList = ({ days = 30, refreshKey = 0 }) => {
                       <span><FaClock className="me-1" /> {token.serviceDurationMinutes} min</span>
                     ) : '—'}
                   </td>
-                  <td>{getRatingStars(token.rating)}</td>
+                  <td>{getRatingStars(token)}</td>
                 </tr>
               ))}
             </tbody>
@@ -147,6 +163,17 @@ const UserTokenHistoryList = ({ days = 30, refreshKey = 0 }) => {
           </div>
         )}
       </Card.Body>
+
+      <FeedbackForm
+        show={Boolean(feedbackTarget)}
+        onHide={() => setFeedbackTarget(null)}
+        tokenId={feedbackTarget?.tokenId}
+        queueId={feedbackTarget?.queueId}
+        onFeedbackSubmitted={() => {
+          dispatch(resetHistory());
+          dispatch(fetchUserTokenHistory({ days, page: 0, size }));
+        }}
+      />
     </Card>
   );
 };
