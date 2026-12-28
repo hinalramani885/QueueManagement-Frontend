@@ -294,10 +294,16 @@ const GuestJoinQueue = ({ mode = 'place' }) => {
               </div>
             )}
 
-            {ticket.nowServingToken && (ticket.status === 'WAITING' || ticket.status === 'IN_SERVICE') && (
+            {(ticket.status === 'WAITING' || ticket.status === 'IN_SERVICE') && (
               <div className="gjq-now-serving mt-3">
                 <span>Now Serving:</span>
-                <strong>{ticket.nowServingToken}</strong>
+                <strong>{ticket.nowServingToken || 'Queue has not started yet'}</strong>
+              </div>
+            )}
+
+            {ticket.status === 'WAITING' && (
+              <div className="text-center text-muted small mt-2">
+                Email &amp; SMS alerts will be sent when you are next turn and after completion.
               </div>
             )}
 
@@ -398,9 +404,18 @@ const GuestJoinQueue = ({ mode = 'place' }) => {
                   </div>
                 )}
 
+                {selectedQueue && (
+                  <div className="text-center text-muted small mb-3">
+                    {selectedQueue.nowServingToken
+                      ? <>Currently serving <strong>{selectedQueue.nowServingToken}</strong></>
+                      : <span>Queue has not started yet</span>}
+                    {' '}&bull; Est. time per token: <strong>~{selectedQueue.perTokenMinutes || 5} min</strong>
+                  </div>
+                )}
+
                 <h5 className="fw-bold mb-1">Get Your Queue Token</h5>
                 <p className="text-muted small mb-3">
-                  Enter your details below to join <strong>{selectedQueue?.serviceName || 'the queue'}</strong>. No login required.
+                  Name, mobile number, and email are required so we can send your token, next-turn, and thank-you alerts.
                 </p>
 
                 {formError && <Alert variant="danger" className="small py-2">{formError}</Alert>}
