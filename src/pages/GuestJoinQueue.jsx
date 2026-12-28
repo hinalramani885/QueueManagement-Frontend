@@ -15,10 +15,12 @@ import {
   FaEnvelope,
   FaUser,
   FaExclamationCircle,
+  FaStar,
 } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { placeService } from '../services/placeService';
 import axiosInstance from '../utils/axiosInstance';
+import FeedbackForm from '../components/FeedbackForm';
 import './GuestJoinQueue.css';
 
 const storageKey = (mode, qrToken) => `qflow_guest_ticket_${mode}_${qrToken}`;
@@ -46,6 +48,8 @@ const GuestJoinQueue = ({ mode = 'place' }) => {
   const [ticket, setTicket] = useState(null);
   const [refreshingTicket, setRefreshingTicket] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
+  const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
 
   const loadPlaceInfo = useCallback(async () => {
     try {
@@ -327,11 +331,32 @@ const GuestJoinQueue = ({ mode = 'place' }) => {
               )}
 
               {(ticket.status === 'COMPLETED' || ticket.status === 'CANCELLED') && (
-                <Button variant="primary" onClick={handleStartNew}>
-                  <FaTicketAlt className="me-2" /> Get a New Token
-                </Button>
+                <>
+                  {ticket.status === 'COMPLETED' && !feedbackSubmitted && (
+                    <Button variant="warning" className="fw-semibold" onClick={() => setShowFeedbackModal(true)}>
+                      <FaStar className="me-2" /> Rate Your Experience (1–5★)
+                    </Button>
+                  )}
+                  {feedbackSubmitted && (
+                    <Alert variant="success" className="text-center small py-2 mb-0">
+                      <FaCheckCircle className="me-1" /> Thank you for rating your visit!
+                    </Alert>
+                  )}
+                  <Button variant="primary" onClick={handleStartNew}>
+                    <FaTicketAlt className="me-2" /> Get a New Token
+                  </Button>
+                </>
               )}
             </div>
+
+            <FeedbackForm
+              show={showFeedbackModal}
+              onHide={() => setShowFeedbackModal(false)}
+              tokenId={ticket.tokenId}
+              queueId={ticket.queueId}
+              isGuest={true}
+              onFeedbackSubmitted={() => setFeedbackSubmitted(true)}
+            />
 
             <p className="text-center text-muted small mt-3 mb-0">
               This page updates automatically every 5 seconds.

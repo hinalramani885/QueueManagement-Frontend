@@ -22,6 +22,7 @@ import axios from "axios";
 import { toast } from "react-toastify";
 import PlaceRatingSummary from "./PlaceRatingSummary";
 import FeedbackHistory from "./FeedbackHistory";
+import FeedbackForm from "./FeedbackForm";
 import FavoriteButton from "./FavoriteButton";
 
 const PlaceDetail = () => {
@@ -41,6 +42,8 @@ const PlaceDetail = () => {
   const { token, role, id: userId } = useSelector((state) => state.auth);
   const [joiningQueue] = useState(false);
   const [queues, setQueues] = useState([]);
+  const [showReviewModal, setShowReviewModal] = useState(false);
+  const [feedbackRefreshKey, setFeedbackRefreshKey] = useState(0);
 
   const services = servicesByPlace[id] || [];
 
@@ -257,10 +260,44 @@ const PlaceDetail = () => {
           </Card.Header>
           {currentPlace && (
             <>
+              <div className="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h4 className="mb-0 fw-bold">
+                  <FaStar className="text-warning me-2" />
+                  Ratings &amp; Reviews
+                </h4>
+                <Button
+                  variant="warning"
+                  size="sm"
+                  className="fw-semibold"
+                  onClick={() => {
+                    if (!token) {
+                      toast.info("Please log in to write a review.");
+                      navigate("/login");
+                      return;
+                    }
+                    if (role !== "USER") {
+                      toast.info("Only customer accounts can submit reviews.");
+                      return;
+                    }
+                    setShowReviewModal(true);
+                  }}
+                >
+                  <FaStar className="me-1" /> Write a Review (1–5★)
+                </Button>
+              </div>
               {/* Placement for a quick ratings summary */}
-              <PlaceRatingSummary placeId={currentPlace.id} />
+              <PlaceRatingSummary placeId={currentPlace.id} refreshKey={feedbackRefreshKey} />
               {/* Placement for detailed feedback history */}
-              <FeedbackHistory placeId={currentPlace.id} />
+              <FeedbackHistory placeId={currentPlace.id} refreshKey={feedbackRefreshKey} />
+              <FeedbackForm
+                show={showReviewModal}
+                onHide={() => setShowReviewModal(false)}
+                placeId={currentPlace.id}
+                onFeedbackSubmitted={() => {
+                  setFeedbackRefreshKey((k) => k + 1);
+                  dispatch(fetchPlaceById(id));
+                }}
+              />
             </>
           )}
         </Col>

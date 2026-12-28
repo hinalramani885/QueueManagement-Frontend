@@ -5,7 +5,7 @@ import RatingDisplay from './RatingDisplay';
 import axiosInstance from '../utils/axiosInstance';
 import './FeedbackHistory.css';
 
-const FeedbackHistory = ({ placeId, providerId }) => {
+const FeedbackHistory = ({ placeId, providerId, refreshKey = 0 }) => {
   const [feedbacks, setFeedbacks] = useState([]);
   const [filteredFeedbacks, setFilteredFeedbacks] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -66,7 +66,7 @@ const FeedbackHistory = ({ placeId, providerId }) => {
 
   useEffect(() => {
     fetchFeedbacks();
-  }, [fetchFeedbacks]);
+  }, [fetchFeedbacks, refreshKey]);
 
   useEffect(() => {
     applyFilters();
@@ -243,7 +243,7 @@ const FeedbackHistory = ({ placeId, providerId }) => {
                           <FaUser />
                         </div>
                         <div className="user-details">
-                          <div className="user-name">Anonymous User</div>
+                          <div className="user-name">{feedback.reviewerName || 'Customer'}</div>
                           <RatingDisplay rating={feedback.rating} showNumber={true} size="sm" />
                         </div>
                       </div>

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchUserTokenHistory, resetHistory } from '../redux/userTokenHistorySlice';
 import { Card, Table, Badge, Spinner, Alert, Button } from 'react-bootstrap';
@@ -6,15 +6,17 @@ import { FaHistory, FaStar, FaClock, FaCheckCircle, FaTimesCircle } from 'react-
 import './UserTokenHistoryList.css';
 import { getShortTokenId } from '../utils/tokenUtils';
 import TokenHistorySkeleton from './TokenHistorySkeleton'; // optional
+import FeedbackForm from './FeedbackForm';
 
-const UserTokenHistoryList = ({ days = 30 }) => {
+const UserTokenHistoryList = ({ days = 30, refreshKey = 0 }) => {
   const dispatch = useDispatch();
   const { tokens, loading, loadingMore, error, hasMore, page, size } = useSelector((state) => state.userTokenHistory);
+  const [feedbackTarget, setFeedbackTarget] = useState(null);
 
   useEffect(() => {
     dispatch(resetHistory());
     dispatch(fetchUserTokenHistory({ days, page: 0, size }));
-  }, [dispatch, days, size]);
+  }, [dispatch, days, size, refreshKey]);
 
   const loadMore = () => {
     if (!loadingMore && hasMore) {
@@ -23,7 +25,9 @@ const UserTokenHistoryList = ({ days = 30 }) => {
   };
 
   const formatDateTime = (dateString) => {
-    return new Date(dateString).toLocaleString();
+    if (!dateString) return '—';
+    const d = new Date(dateString);
+    return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString();
   };
 
   const getStatusBadge = (status) => {
@@ -32,20 +36,40 @@ const UserTokenHistoryList = ({ days = 30 }) => {
         return <Badge bg="success"><FaCheckCircle className="me-1" /> Completed</Badge>;
       case 'CANCELLED':
         return <Badge bg="danger"><FaTimesCircle className="me-1" /> Cancelled</Badge>;
+      case 'IN_SERVICE':
+        return <Badge bg="primary"><FaClock className="me-1" /> In Service</Badge>;
+      case 'WAITING':
+        return <Badge bg="warning" text="dark"><FaClock className="me-1" /> Waiting</Badge>;
+      case 'PENDING':
+        return <Badge bg="secondary">Pending</Badge>;
       default:
-        return <Badge bg="secondary">{status}</Badge>;
+        return <Badge bg="secondary">{status || 'Unknown'}</Badge>;
     }
   };
 
-  const getRatingStars = (rating) => {
-    if (!rating) return 'Not rated';
-    return (
-      <span>
-        {[...Array(5)].map((_, i) => (
-          <FaStar key={i} className={i < rating ? 'text-warning' : 'text-muted'} />
-        ))}
-      </span>
-    );
+  const getRatingStars = (token) => {
+    if (token.rating) {
+      return (
+        <span>
+          {[...Array(5)].map((_, i) => (
+            <FaStar key={i} className={i < token.rating ? 'text-warning' : 'text-muted'} />
+          ))}
+        </span>
+      );
+    }
+    if (token.status === 'COMPLETED' && token.tokenId && token.queueId) {
+      return (
+        <Button
+          size="sm"
+          variant="outline-warning"
+          className="text-dark fw-semibold"
+          onClick={() => setFeedbackTarget({ tokenId: token.tokenId, queueId: token.queueId })}
+        >
+          <FaStar className="text-warning me-1" /> Rate
+        </Button>
+      );
+    }
+    return <span className="text-muted small">Not rated</span>;
   };
 
   if (loading) {
@@ -56,7 +80,15 @@ const UserTokenHistoryList = ({ days = 30 }) => {
     return (
       <Alert variant="danger">
         Error: {error}
-        <Button variant="outline-danger" size="sm" className="ms-3" onClick={() => dispatch(resetHistory())}>
+        <Button
+          variant="outline-danger"
+          size="sm"
+          className="ms-3"
+          onClick={() => {
+            dispatch(resetHistory());
+            dispatch(fetchUserTokenHistory({ days, page: 0, size }));
+          }}
+        >
           Retry
         </Button>
       </Alert>
@@ -65,11 +97,11 @@ const UserTokenHistoryList = ({ days = 30 }) => {
 
   if (tokens.length === 0) {
     return (
-      <Card className="text-center py-5">
+      <Card className="text-center py-5 mb-4 user-token-history-card">
         <Card.Body>
           <FaHistory size={48} className="text-muted mb-3" />
           <h5>No token history found</h5>
-          <p className="text-muted">You haven't completed or cancelled any tokens in the last {days} days.</p>
+          <p className="text-muted mb-0">You haven't generated any tokens in the last {days} days.</p>
         </Card.Body>
       </Card>
     );
@@ -113,7 +145,7 @@ const UserTokenHistoryList = ({ days = 30 }) => {
                       <span><FaClock className="me-1" /> {token.serviceDurationMinutes} min</span>
                     ) : '—'}
                   </td>
-                  <td>{getRatingStars(token.rating)}</td>
+                  <td>{getRatingStars(token)}</td>
                 </tr>
               ))}
             </tbody>
@@ -131,6 +163,17 @@ const UserTokenHistoryList = ({ days = 30 }) => {
           </div>
         )}
       </Card.Body>
+
+      <FeedbackForm
+        show={Boolean(feedbackTarget)}
+        onHide={() => setFeedbackTarget(null)}
+        tokenId={feedbackTarget?.tokenId}
+        queueId={feedbackTarget?.queueId}
+        onFeedbackSubmitted={() => {
+          dispatch(resetHistory());
+          dispatch(fetchUserTokenHistory({ days, page: 0, size }));
+        }}
+      />
     </Card>
   );
 };
